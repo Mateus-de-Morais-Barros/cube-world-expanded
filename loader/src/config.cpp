@@ -75,6 +75,10 @@ void ConfigLoad() {
     c.fpsCorner    = ReadInt(L"Overlay", L"FPSCorner", d.fpsCorner);
     c.uiScale      = ReadFloat(L"Overlay", L"UIScale", d.uiScale);
     if (c.uiScale < 0.5f || c.uiScale > 4.0f) c.uiScale = 1.0f;
+    c.optionsPanel    = ReadBool(L"Overlay", L"PanelInGameOptions", d.optionsPanel);
+    c.randomizeButton = ReadBool(L"Overlay", L"RandomizeButton", d.randomizeButton);
+    c.randomButtonX   = ReadFloat(L"Overlay", L"RandomButtonX", d.randomButtonX);
+    c.randomButtonY   = ReadFloat(L"Overlay", L"RandomButtonY", d.randomButtonY);
 
     c.screenshotKey = ReadKey(L"Screenshots", L"Key", d.screenshotKey);
 
@@ -126,6 +130,8 @@ void ConfigSave() {
     WriteInt(L"Overlay", L"ShowFPS", c.showFps);
     WriteInt(L"Overlay", L"FPSCorner", c.fpsCorner);
     WriteFloat(L"Overlay", L"UIScale", c.uiScale);
+    WriteInt(L"Overlay", L"PanelInGameOptions", c.optionsPanel);
+    WriteInt(L"Overlay", L"RandomizeButton", c.randomizeButton);
     WriteInt(L"Saves", L"BackupOnStart", c.backupOnStart);
     WriteInt(L"Saves", L"BackupIntervalMinutes", c.backupIntervalMin);
     WriteInt(L"Saves", L"KeepBackups", c.backupKeep);

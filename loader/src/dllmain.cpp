@@ -131,6 +131,7 @@ static void Init(HMODULE self) {
     ApplyTranslations();
     InstallWindowHooks();
     InstallD3D9Hooks();
+    InstallUiHooks();
     StartBackupThread();
     (void)self;
 }

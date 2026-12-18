@@ -17,6 +17,7 @@ extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg
 namespace cwe {
 
 void InputMenuToggled(bool open);
+static void DevResult(const char* text);
 void ScreenshotsOpenFolder();
 void BackupsOpenFolder();
 
@@ -29,6 +30,8 @@ static bool g_keyDown[256] = {};
 static char g_status[256] = "";
 static double g_statusUntil = 0;
 static bool g_dirty = false;        // settings changed since last save
+static ImFont* g_fontBold = nullptr; // game-styled panel and buttons
+static bool g_panelWasVisible = false;
 static int g_forceTab = -1;         // tab selected by a dev command
 static bool g_shotAfterOverlay = false;
 
@@ -77,7 +80,16 @@ static void LoadFonts() {
     for (auto f : candidates) {
         std::string p = fonts + f;
         if (GetFileAttributesA(p.c_str()) == INVALID_FILE_ATTRIBUTES) continue;
-        if (io.Fonts->AddFontFromFileTTF(p.c_str(), size, nullptr, ranges)) { Log("Fonte do menu: %s", f); return; }
+        if (io.Fonts->AddFontFromFileTTF(p.c_str(), size, nullptr, ranges)) {
+            Log("Fonte do menu: %s", f);
+            const char* bold[] = { "segoeuib.ttf", "tahomabd.ttf", "arialbd.ttf" };
+            for (auto b : bold) {
+                std::string bp = fonts + b;
+                if (GetFileAttributesA(bp.c_str()) != INVALID_FILE_ATTRIBUTES &&
+                    (g_fontBold = io.Fonts->AddFontFromFileTTF(bp.c_str(), size * 1.1f, nullptr, ranges))) break;
+            }
+            return;
+        }
     }
     ImFontConfig cfg; cfg.SizePixels = 13.0f * Cfg().uiScale;
     io.Fonts->AddFontDefault(&cfg);
@@ -128,9 +140,27 @@ static void SetMenu(bool open) {
     if (!open && g_dirty) { ConfigSave(); g_dirty = false; }
 }
 
+static bool PanelVisible() { return Cfg().optionsPanel && GameOptionsVisible(); }
+static bool RandomButtonVisible() { return Cfg().randomizeButton && CharacterCreationVisible(); }
+
+bool OverlayWantsMouse() {
+    return g_ready && !g_menu && (PanelVisible() || RandomButtonVisible()) && ImGui::GetIO().WantCaptureMouse;
+}
+
 LRESULT OverlayWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, bool* handled) {
     *handled = false;
-    if (!g_ready || !g_menu) return 0;
+    if (!g_ready) return 0;
+    if (!g_menu) {
+        // Our panel beside the game's options / the creation button: share the mouse with
+        // the game and only keep clicks that land on our widgets.
+        if (!(PanelVisible() || RandomButtonVisible())) return 0;
+        bool mouse = msg >= WM_MOUSEFIRST && msg <= WM_MOUSELAST;
+        if (!mouse) return 0;
+        ImGui_ImplWin32_WndProcHandler(hwnd, msg, wp, lp);
+        bool click = msg != WM_MOUSEMOVE;
+        if (click && ImGui::GetIO().WantCaptureMouse) { *handled = true; return 0; }
+        return 0;
+    }
     ImGui_ImplWin32_WndProcHandler(hwnd, msg, wp, lp);
     bool input = (msg >= WM_MOUSEFIRST && msg <= WM_MOUSELAST) || (msg >= WM_KEYFIRST && msg <= WM_KEYLAST) || msg == WM_INPUT;
     if (input) { *handled = true; return 0; }
@@ -188,6 +218,8 @@ static void TabVideo() {
     }
     Hint("Texturas mais nítidas vistas de lado. Vale na hora.");
 
+    if (ImGui::Checkbox("Abrir este painel junto com as opções do jogo", &c.optionsPanel)) g_dirty = true;
+    if (ImGui::Checkbox("Botão Aleatório na criação de personagem", &c.randomizeButton)) g_dirty = true;
     if (ImGui::Checkbox("Mostrar FPS", &c.showFps)) g_dirty = true;
     if (c.showFps) {
         ImGui::SameLine();
@@ -316,6 +348,68 @@ static void DrawStatus() {
     ImGui::End();
 }
 
+// ---------------------------------------------------------------- inside the game's screens
+// Colours of the game's own panels: dark blue, white 2 px frame, square corners.
+static void PushGameStyle() {
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 2.0f);
+    ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 0.0f);
+    ImGui::PushStyleVar(ImGuiStyleVar_TabRounding, 0.0f);
+    ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.02f, 0.05f, 0.22f, 0.86f));
+    ImGui::PushStyleColor(ImGuiCol_Border, ImVec4(1, 1, 1, 0.95f));
+    ImGui::PushStyleColor(ImGuiCol_TitleBg, ImVec4(0.02f, 0.05f, 0.22f, 0.95f));
+    ImGui::PushStyleColor(ImGuiCol_TitleBgActive, ImVec4(0.02f, 0.05f, 0.22f, 0.95f));
+    ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.0f, 0.0f, 0.0f, 0.55f));
+    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.15f, 0.30f, 0.75f, 0.9f));
+    ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.25f, 0.45f, 0.95f, 1.0f));
+}
+static void PopGameStyle() { ImGui::PopStyleColor(7); ImGui::PopStyleVar(4); }
+
+static void DrawSidePanel() {
+    ImGuiIO& io = ImGui::GetIO();
+    float W = io.DisplaySize.x, H = io.DisplaySize.y, sc = Cfg().uiScale;
+    // The game's options box sits in the middle (about 38%..62% of the width); open to its right.
+    ImGui::SetNextWindowPos(ImVec2(W * 0.635f, H * 0.29f), ImGuiCond_FirstUseEver);
+    ImGui::SetNextWindowSize(ImVec2(520 * sc, 470 * sc), ImGuiCond_FirstUseEver);
+    PushGameStyle();
+    if (g_fontBold) ImGui::PushFont(g_fontBold);
+    bool open = ImGui::Begin("CUBE WORLD EXPANDED###cweside", nullptr, ImGuiWindowFlags_NoCollapse);
+    if (g_fontBold) ImGui::PopFont();
+    if (open && ImGui::BeginTabBar("sidetabs")) {
+        if (ImGui::BeginTabItem("Vídeo")) { TabVideo(); ImGui::EndTabItem(); }
+        if (ImGui::BeginTabItem("Saves")) { TabSaves(); ImGui::EndTabItem(); }
+        if (ImGui::BeginTabItem("Controle")) { TabController(); ImGui::EndTabItem(); }
+        if (ImGui::BeginTabItem("Idioma")) { TabLanguage(); ImGui::EndTabItem(); }
+        if (ImGui::BeginTabItem("Info")) { TabInfo(); ImGui::EndTabItem(); }
+        ImGui::EndTabBar();
+    }
+    if (open) ImGui::TextDisabled("Salvo ao fechar as opções. Arraste pelo título para mover.");
+    ImGui::End();
+    PopGameStyle();
+}
+
+static void DrawRandomButton() {
+    ImGuiIO& io = ImGui::GetIO();
+    const Config& c = Cfg();
+    ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x * c.randomButtonX, io.DisplaySize.y * c.randomButtonY), ImGuiCond_Always);
+    ImGui::SetNextWindowBgAlpha(0.0f);
+    ImGuiWindowFlags f = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings |
+                         ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoMove;
+    PushGameStyle();
+    ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 2.0f);
+    ImGui::PushStyleColor(ImGuiCol_Border, ImVec4(1, 1, 1, 1));
+    if (ImGui::Begin("##cwerandom", nullptr, f)) {
+        if (g_fontBold) ImGui::PushFont(g_fontBold);
+        if (ImGui::Button("ALEATÓRIO", ImVec2(170 * c.uiScale, 44 * c.uiScale))) RandomizeCharacter();
+        if (g_fontBold) ImGui::PopFont();
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("Sorteia raça, classe, gênero, rosto, cabelo e cor do cabelo");
+    }
+    ImGui::End();
+    ImGui::PopStyleColor();
+    ImGui::PopStyleVar();
+    PopGameStyle();
+}
+
 // ---------------------------------------------------------------- dev commands
 // With [Debug] DevCommands=1, cwe\command.txt is read (and deleted) twice a second.
 // One command per line: screenshot | screenshot overlay | menu on|off | tab <0-4>
@@ -367,6 +461,7 @@ static void DevCommands(IDirect3DDevice9* dev) {
 }
 
 void OverlayOnPresent(IDirect3DDevice9* dev) {
+    UiNewFrame();
     if (!g_ready || !g_dx9Ready || dev != g_dev) return;
 
     HWND fg = GetForegroundWindow();
@@ -378,7 +473,11 @@ void OverlayOnPresent(IDirect3DDevice9* dev) {
     if (Cfg().devCommands) DevCommands(dev);
 
     bool showStatus = g_status[0] && NowSec() <= g_statusUntil;
-    if (!g_menu && !Cfg().showFps && !showStatus) {
+    bool panel = !g_menu && PanelVisible();
+    bool randomButton = !g_menu && RandomButtonVisible();
+    if (g_panelWasVisible && !panel && g_dirty) { ConfigSave(); g_dirty = false; }  // game options closed
+    g_panelWasVisible = panel;
+    if (!g_menu && !Cfg().showFps && !showStatus && !panel && !randomButton) {
         if (g_shotAfterOverlay) { g_shotAfterOverlay = false; TakeScreenshot(dev); }
         return;
     }
@@ -391,6 +490,16 @@ void OverlayOnPresent(IDirect3DDevice9* dev) {
     ImGui::NewFrame();
     if (Cfg().showFps) DrawFps();
     DrawStatus();
+    if (panel) DrawSidePanel();
+    if (randomButton) DrawRandomButton();
+    if (Cfg().devCommands) {
+        // Test mode: one automatic capture ~1 s after each of these screens first shows up.
+        static int panelFrames = 0, buttonFrames = 0;
+        panelFrames = panel ? panelFrames + 1 : 0;
+        buttonFrames = randomButton ? buttonFrames + 1 : 0;
+        if (panelFrames == 60) { g_shotAfterOverlay = true; DevResult("auto: tela de opcoes"); }
+        if (buttonFrames == 60) { g_shotAfterOverlay = true; DevResult("auto: criacao de personagem"); }
+    }
     if (g_menu) DrawMenu();
     ImGui::EndFrame();
     ImGui::Render();

@@ -57,6 +57,11 @@ static HRESULT STDMETHODCALLTYPE Hook_GetState(void* dev, DWORD size, LPVOID dat
         return DI_OK;
     }
     if (FAILED(hr) || !info || !data) return hr;
+    // Clicks on our panel/buttons inside the game's screens must not reach the game.
+    if (info->kind == KIND_MOUSE && size >= sizeof(DIMOUSESTATE) && OverlayWantsMouse()) {
+        auto ms = (DIMOUSESTATE*)data;
+        for (int b = 0; b < 4; ++b) ms->rgbButtons[b] = 0;
+    }
     if (!Cfg().controller) return hr;
     RefreshPad();
     if (!g_pad.connected) return hr;

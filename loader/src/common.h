@@ -46,6 +46,9 @@ struct Config {
     bool showFps = false;
     int  fpsCorner = 1;          // 0 = top-left, 1 = top-right, 2 = bottom-left, 3 = bottom-right
     float uiScale = 1.0f;
+    bool optionsPanel = true;    // our panel opens beside the game's options screen
+    bool randomizeButton = true; // "Aleatório" button on the character creation screen
+    float randomButtonX = 0.06f, randomButtonY = 0.86f;  // position, fraction of the screen
 
     // [Screenshots]
     int  screenshotKey = VK_F12;
@@ -96,6 +99,14 @@ void StartBackupThread();        // backup.cpp
 void BackupNow(const char* reason);
 void InstallCrashHandler();      // crash.cpp
 void ApplyGameOptions();         // gameoptions.cpp
+
+// ui_hooks.cpp
+void InstallUiHooks();
+void UiNewFrame();
+bool GameOptionsVisible();
+bool CharacterCreationVisible();
+void RandomizeCharacter();
+bool OverlayWantsMouse();
 
 // window.cpp
 HWND GameWindow();

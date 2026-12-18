@@ -39,6 +39,7 @@ add_library(cwe_loader SHARED
     loader/src/files.cpp
     loader/src/translate.cpp
     loader/src/gameoptions.cpp
+    loader/src/ui_hooks.cpp
     loader/dinput8.def
     ${TP}/imgui/imgui.cpp
     ${TP}/imgui/imgui_draw.cpp
