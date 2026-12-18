@@ -170,6 +170,14 @@ static void TabVideo() {
     RestartNote();
     ImGui::Separator();
 
+    if (ImGui::SliderInt("Distância de visão", &c.renderDistance, 0, 300, c.renderDistance == 0 ? "a do jogo" : "%d%%")) g_dirty = true;
+    Hint("O menu do jogo vai só até 100%. Aqui dá para passar disso (experimental: acima de 150% pode pesar). "
+         "0 = usa a opção do jogo. Vale ao reiniciar o jogo.");
+    if (ImGui::SliderInt("FPS máximo do jogo", &c.gameMaxFps, 0, 360, c.gameMaxFps == 0 ? "o do jogo" : "%d FPS")) g_dirty = true;
+    Hint("O jogo trava em 111 FPS por padrão. Suba para monitores de 144 Hz ou mais. 0 = usa a opção do jogo. Vale ao reiniciar o jogo.");
+    RestartNote();
+    ImGui::Separator();
+
     if (ImGui::SliderInt("Limite de FPS", &c.fpsLimit, 0, 360, c.fpsLimit == 0 ? "sem limite extra" : "%d FPS")) g_dirty = true;
     Hint("Limite aplicado pelo Cube World Expanded, além do limite do próprio jogo. 0 = desligado. Vale na hora.");
 

@@ -38,6 +38,8 @@ struct Config {
     int  anisotropy = 0;         // 0 = off, 2..16
     bool dpiAware = true;        // render at real pixels on high-DPI screens
     std::wstring windowTitle = L"Cube World Expanded";
+    int  renderDistance = 0;     // 0 = game's option, else % written to options.cfg (10..300)
+    int  gameMaxFps = 0;         // 0 = game's option, else options.cfg minTimeStep = 1000/fps
 
     // [Overlay]
     int  menuKey = VK_F9;
@@ -93,6 +95,7 @@ void ApplyTranslations();        // translate.cpp
 void StartBackupThread();        // backup.cpp
 void BackupNow(const char* reason);
 void InstallCrashHandler();      // crash.cpp
+void ApplyGameOptions();         // gameoptions.cpp
 
 // window.cpp
 HWND GameWindow();

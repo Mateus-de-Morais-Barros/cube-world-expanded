@@ -42,15 +42,33 @@ Anotações de engenharia reversa. Endereços são virtuais com a base padrão `
   `{ #variavel_etiqueta texto | ... }` (escolhe pelo `tags` da entrada da variável).
 - Boa parte das missões ficou em alemão no dicionário inglês original.
 
-## Opções do jogo
+## Opções do jogo (options.cfg)
 
-O próprio jogo tem: Janela/Tela cheia, Resolução, Antisserrilhado, Distância de visão,
-Volume de efeitos e música, Velocidade e suavidade da câmera, Inverter Y, Limite de FPS e
-Idioma. Salva em `options.cfg` (formato ainda não estudado).
+Texto simples, uma linha `chave valor` por opção, lido uma vez quando o jogo abre e
+gravado ao clicar em Aplicar/OK. O leitor (`0x4CE6C0`) não limita os valores. O construtor
+dos padrões fica em `0x4CE660`; a estrutura:
+
+| Offset | Chave | Padrão | Observação |
+|---|---|---|---|
+| +0x00 | fullscreen | 0 | |
+| +0x04 | resolutionX | 0 | 0 = resolução da área de trabalho |
+| +0x08 | resolutionY | 0 | |
+| +0x0C | antiAliasing | 0 | |
+| +0x10 | renderDistance | 50 | porcentagem; o menu vai até 100 |
+| +0x14 | soundVolume | 100 | |
+| +0x18 | musicVolume | 100 | |
+| +0x1C | cameraSpeed | 50 | |
+| +0x20 | cameraSmoothness | 80 | |
+| +0x24 | invertY | 0 | |
+| +0x28 | language | 0 | o exe só carrega `dict_en.xml` |
+| +0x2C | minTimeStep | 9 | milissegundos por quadro (9 = 111 FPS) |
+
+O CWE reescreve `renderDistance` e `minTimeStep` antes do jogo ler o arquivo quando
+`RenderDistance`/`GameMaxFPS` estão definidos no `cwe.ini` (`loader/src/gameoptions.cpp`).
 
 ## Próximos alvos
 
-- Formato do `options.cfg` e limites da distância de visão.
+- Onde `renderDistance` vira número de zonas carregadas (limite seguro acima de 100%).
 - Campo de visão (FOV) da câmera.
 - Classes `cube::Creature`, `cube::Game` (as estruturas publicadas pela comunidade para o
   alpha, de matpow2/cuwo, são um bom ponto de partida).

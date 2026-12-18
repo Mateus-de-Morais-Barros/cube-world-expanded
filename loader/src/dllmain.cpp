@@ -124,6 +124,7 @@ static void Init(HMODULE self) {
 
     // Everything below only patches tables in memory; nothing here loads other DLLs,
     // which is not safe inside DllMain. DPI awareness is set when the window is created.
+    ApplyGameOptions();
     InstallFileRedirects();
     ApplyTranslations();
     InstallWindowHooks();

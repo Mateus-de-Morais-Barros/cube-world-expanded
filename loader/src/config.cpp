@@ -67,6 +67,8 @@ void ConfigLoad() {
     c.anisotropy   = ReadInt(L"Display", L"Anisotropy", d.anisotropy);
     c.dpiAware     = ReadBool(L"Display", L"DPIAware", d.dpiAware);
     c.windowTitle  = ReadStr(L"Display", L"WindowTitle", d.windowTitle);
+    c.renderDistance = ReadInt(L"Display", L"RenderDistance", d.renderDistance);
+    c.gameMaxFps   = ReadInt(L"Display", L"GameMaxFPS", d.gameMaxFps);
 
     c.menuKey      = ReadKey(L"Overlay", L"MenuKey", d.menuKey);
     c.showFps      = ReadBool(L"Overlay", L"ShowFPS", d.showFps);
@@ -118,6 +120,8 @@ void ConfigSave() {
     WriteInt(L"Display", L"FPSLimit", c.fpsLimit);
     WriteInt(L"Display", L"MSAA", c.msaa);
     WriteInt(L"Display", L"Anisotropy", c.anisotropy);
+    WriteInt(L"Display", L"RenderDistance", c.renderDistance);
+    WriteInt(L"Display", L"GameMaxFPS", c.gameMaxFps);
     WriteStr(L"Overlay", L"MenuKey", KeyName(c.menuKey));
     WriteInt(L"Overlay", L"ShowFPS", c.showFps);
     WriteInt(L"Overlay", L"FPSCorner", c.fpsCorner);
