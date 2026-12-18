@@ -37,6 +37,8 @@ std::wstring Widen(const std::string& s) {
 void LogInit() {
     InitializeCriticalSection(&g_logLock);
     std::wstring path = g_cweDir + L"cwe.log";
+    // Keep the log of the previous session (useful after a crash).
+    MoveFileExW(path.c_str(), (g_cweDir + L"cwe.anterior.log").c_str(), MOVEFILE_REPLACE_EXISTING);
     g_log = _wfopen(path.c_str(), L"w");
 }
 

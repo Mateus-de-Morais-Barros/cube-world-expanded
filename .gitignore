@@ -26,3 +26,6 @@ __pycache__/
 .vs/
 .vscode/
 *.user
+
+# Pacote de histórico usado por tools/init-git.bat
+*.bundle
