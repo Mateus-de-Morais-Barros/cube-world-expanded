@@ -9,6 +9,7 @@
 // Works the same on top of DXVK's d3d9.dll.
 #include "common.h"
 #include <d3d9.h>
+#include <mmsystem.h>
 
 namespace cwe {
 
@@ -78,6 +79,8 @@ static double Now() { LARGE_INTEGER t; QueryPerformanceCounter(&t); return (doub
 
 static void LimitAndMeasure() {
     static double next = 0;
+    static bool timerSet = false;
+    if (!timerSet) { timeBeginPeriod(1); timerSet = true; }  // Sleep(1) really sleeps ~1 ms
     int limit = Cfg().fpsLimit;
     if (limit > 0) {
         double frame = 1.0 / limit;

@@ -88,9 +88,10 @@ static LRESULT CALLBACK HookedWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
     if (handled) return r;
 
     // Some drivers resize the window when the device is reset: keep it covering the monitor.
-    if (msg == WM_WINDOWPOSCHANGING && Cfg().borderless) {
+    if (msg == WM_WINDOWPOSCHANGING && Cfg().borderless && g_monitor.right > g_monitor.left && !IsIconic(hwnd)) {
         auto wpos = (WINDOWPOS*)lp;
-        if (!(wpos->flags & SWP_NOSIZE) || !(wpos->flags & SWP_NOMOVE)) {
+        bool minimizing = wpos->x <= -30000 || wpos->y <= -30000;
+        if (!minimizing && (!(wpos->flags & SWP_NOSIZE) || !(wpos->flags & SWP_NOMOVE))) {
             wpos->x = g_monitor.left; wpos->y = g_monitor.top;
             wpos->cx = g_monitor.right - g_monitor.left; wpos->cy = g_monitor.bottom - g_monitor.top;
         }

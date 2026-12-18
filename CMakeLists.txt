@@ -49,7 +49,7 @@ add_library(cwe_loader SHARED
 set_target_properties(cwe_loader PROPERTIES OUTPUT_NAME dinput8 PREFIX "")
 target_include_directories(cwe_loader PRIVATE ${TP}/imgui ${TP}/stb)
 target_compile_definitions(cwe_loader PRIVATE IMGUI_DISABLE_OBSOLETE_FUNCTIONS)
-target_link_libraries(cwe_loader PRIVATE user32 gdi32 shell32 imm32 dwmapi)
+target_link_libraries(cwe_loader PRIVATE user32 gdi32 shell32 imm32 dwmapi winmm)
 if(NOT MSVC)
     target_link_options(cwe_loader PRIVATE ${STATIC_FLAGS} -Wl,--enable-stdcall-fixup)
 endif()
