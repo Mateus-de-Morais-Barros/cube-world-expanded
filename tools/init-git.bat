@@ -6,7 +6,6 @@ if exist .git (echo Ja e um repositorio git. & pause & exit /b 0)
 git init -q -b main || (echo Git nao encontrado. Instale o Git for Windows. & pause & exit /b 1)
 git fetch -q "%~dp0..\cube-world-expanded.bundle" main:refs/remotes/origem/main
 git reset -q origem/main
-git branch -q --set-upstream-to=origem/main main 2>nul
 git status --short
 echo.
 echo Pronto. Historico:
