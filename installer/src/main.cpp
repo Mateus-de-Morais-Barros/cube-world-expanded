@@ -31,12 +31,14 @@ static const KnownBuild kKnownBuilds[] = {
 
 // ---------------------------------------------------------------- console output
 static bool g_console = false;
+static std::wstring g_logText;  // everything printed, saved to cwe-install.log at the end
 
 static void Print(const wchar_t* fmt, ...) {
     wchar_t buf[4096];
     va_list ap; va_start(ap, fmt);
     vswprintf(buf, 4096, fmt, ap);
     va_end(ap);
+    g_logText += buf;
     HANDLE out = GetStdHandle(STD_OUTPUT_HANDLE);
     DWORD n;
     if (g_console) WriteConsoleW(out, buf, (DWORD)wcslen(buf), &n, nullptr);
@@ -219,7 +221,14 @@ int wmain(int argc, wchar_t** argv) {
     Options o;
     if (!ParseArgs(argc, argv, o)) return 2;
     if (o.package.empty()) o.package = util::ExeDir();
+    auto saveLog = [&]() {
+        std::string text = util::ToUtf8(g_logText);
+        std::vector<uint8_t> bytes(text.begin(), text.end());
+        util::WriteFile(Join(util::ExeDir(), L"cwe-install.log"), bytes);
+        if (!o.dest.empty() && util::DirExists(Join(o.dest, L"cwe"))) util::WriteFile(Join(o.dest, L"cwe\\install.log"), bytes);
+    };
     auto finish = [&](int code) {
+        saveLog();
         if (o.interactive) { Print(L"\nPressione Enter para sair."); ReadLine(); }
         return code;
     };
@@ -384,10 +393,13 @@ int wmain(int argc, wchar_t** argv) {
         Print(L"  DXVK já instalado (mantido).\n");
     }
     if (o.shortcut && !o.inPlace) {
-        std::wstring lnk = Join(util::KnownFolder(CSIDL_DESKTOPDIRECTORY), L"Cube World Expanded.lnk");
-        if (util::CreateShortcut(lnk, Join(o.dest, L"Cube.exe"), o.dest, L"Cube World Expanded"))
-            Print(L"  Atalho criado na área de trabalho.\n");
-        else Warn(L"não consegui criar o atalho.");
+        std::wstring target = Join(o.dest, L"Cube.exe");
+        std::wstring desk = Join(util::KnownFolder(CSIDL_DESKTOPDIRECTORY), L"Cube World Expanded.lnk");
+        std::wstring start = Join(util::KnownFolder(CSIDL_PROGRAMS), L"Cube World Expanded.lnk");
+        bool a = util::CreateShortcut(desk, target, o.dest, L"Cube World Expanded");
+        bool b = util::CreateShortcut(start, target, o.dest, L"Cube World Expanded");
+        if (a || b) Print(L"  Atalhos criados:%ls%ls\n", a ? L" área de trabalho" : L"", b ? L" menu Iniciar" : L"");
+        else Warn(L"não consegui criar os atalhos.");
     }
     {
         std::string info = "Cube World Expanded " + util::ToUtf8(CWE_VERSION) + "\r\n"
@@ -404,6 +416,6 @@ int wmain(int argc, wchar_t** argv) {
 
     bool launch = o.launch || (o.interactive && AskYesNo(L"\nAbrir o jogo agora?", true));
     if (launch) ShellExecuteW(nullptr, L"open", Join(o.dest, L"Cube.exe").c_str(), nullptr, o.dest.c_str(), SW_SHOWNORMAL);
-    if (o.interactive && launch) return 0;
+    if (o.interactive && launch) { saveLog(); return 0; }
     return finish(0);
 }

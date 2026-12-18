@@ -104,6 +104,7 @@ void ConfigLoad() {
     c.trigRight = ReadName(L"Controller", L"RightTrigger", d.trigRight);
 
     c.crashDumps = ReadBool(L"Debug", L"CrashDumps", d.crashDumps);
+    c.devCommands = ReadBool(L"Debug", L"DevCommands", d.devCommands);
 
     Log("Config: borderless=%d vsync=%d fpsLimit=%d msaa=%d aniso=%d lang=%s controle=%d",
         c.borderless, c.vsync, c.fpsLimit, c.msaa, c.anisotropy, Narrow(c.language).c_str(), c.controller);

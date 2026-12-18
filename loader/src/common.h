@@ -71,6 +71,7 @@ struct Config {
 
     // [Debug]
     bool crashDumps = true;
+    bool devCommands = false;   // reads cwe\\command.txt (automated tests)
 };
 
 Config& Cfg();

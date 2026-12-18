@@ -6,6 +6,8 @@
 #include <d3d9.h>
 #include <shellapi.h>
 #include <cstdio>
+#include <cstring>
+#include <cstdlib>
 #include "imgui.h"
 #include "backends/imgui_impl_dx9.h"
 #include "backends/imgui_impl_win32.h"
@@ -27,6 +29,8 @@ static bool g_keyDown[256] = {};
 static char g_status[256] = "";
 static double g_statusUntil = 0;
 static bool g_dirty = false;        // settings changed since last save
+static int g_forceTab = -1;         // tab selected by a dev command
+static bool g_shotAfterOverlay = false;
 
 bool MenuOpen() { return g_menu; }
 
@@ -261,11 +265,13 @@ static void DrawMenu() {
     char title[64]; wsprintfA(title, "Cube World Expanded %s###cwe", CWE_VERSION);
     if (ImGui::Begin(title, &open, ImGuiWindowFlags_NoCollapse)) {
         if (ImGui::BeginTabBar("tabs")) {
-            if (ImGui::BeginTabItem("Vídeo")) { TabVideo(); ImGui::EndTabItem(); }
-            if (ImGui::BeginTabItem("Saves")) { TabSaves(); ImGui::EndTabItem(); }
-            if (ImGui::BeginTabItem("Controle")) { TabController(); ImGui::EndTabItem(); }
-            if (ImGui::BeginTabItem("Idioma")) { TabLanguage(); ImGui::EndTabItem(); }
-            if (ImGui::BeginTabItem("Info")) { TabInfo(); ImGui::EndTabItem(); }
+            auto flag = [](int i) { return g_forceTab == i ? ImGuiTabItemFlags_SetSelected : 0; };
+            if (ImGui::BeginTabItem("Vídeo", nullptr, flag(0))) { TabVideo(); ImGui::EndTabItem(); }
+            if (ImGui::BeginTabItem("Saves", nullptr, flag(1))) { TabSaves(); ImGui::EndTabItem(); }
+            if (ImGui::BeginTabItem("Controle", nullptr, flag(2))) { TabController(); ImGui::EndTabItem(); }
+            if (ImGui::BeginTabItem("Idioma", nullptr, flag(3))) { TabLanguage(); ImGui::EndTabItem(); }
+            if (ImGui::BeginTabItem("Info", nullptr, flag(4))) { TabInfo(); ImGui::EndTabItem(); }
+            g_forceTab = -1;
             ImGui::EndTabBar();
         }
         ImGui::Separator();
@@ -302,6 +308,56 @@ static void DrawStatus() {
     ImGui::End();
 }
 
+// ---------------------------------------------------------------- dev commands
+// With [Debug] DevCommands=1, cwe\command.txt is read (and deleted) twice a second.
+// One command per line: screenshot | screenshot overlay | menu on|off | tab <0-4>
+// | fps on|off | quit. Results are appended to cwe\command-result.txt.
+static void DevResult(const char* text) {
+    std::wstring path = CweDir() + L"command-result.txt";
+    HANDLE f = CreateFileW(path.c_str(), FILE_APPEND_DATA, FILE_SHARE_READ, nullptr, OPEN_ALWAYS, 0, nullptr);
+    if (f == INVALID_HANDLE_VALUE) return;
+    SYSTEMTIME st; GetLocalTime(&st);
+    char line[512];
+    int n = wsprintfA(line, "[%02d:%02d:%02d] %s\r\n", st.wHour, st.wMinute, st.wSecond, text);
+    DWORD w; WriteFile(f, line, n, &w, nullptr);
+    CloseHandle(f);
+}
+
+static void DevCommands(IDirect3DDevice9* dev) {
+    static DWORD next = 0;
+    DWORD now = GetTickCount();
+    if (now < next) return;
+    next = now + 500;
+    std::wstring path = CweDir() + L"command.txt";
+    HANDLE f = CreateFileW(path.c_str(), GENERIC_READ, 0, nullptr, OPEN_EXISTING, 0, nullptr);
+    if (f == INVALID_HANDLE_VALUE) return;
+    char buf[2048]; DWORD got = 0;
+    ReadFile(f, buf, sizeof(buf) - 1, &got, nullptr);
+    CloseHandle(f);
+    DeleteFileW(path.c_str());
+    buf[got] = 0;
+    char* ctx = nullptr;
+    for (char* line = strtok_s(buf, "\r\n", &ctx); line; line = strtok_s(nullptr, "\r\n", &ctx)) {
+        char msg[400];
+        if (!strcmp(line, "screenshot")) { TakeScreenshot(dev); wsprintfA(msg, "screenshot %s", GetStats().lastScreenshot); }
+        else if (!strcmp(line, "screenshot overlay")) { g_shotAfterOverlay = true; lstrcpyA(msg, "screenshot overlay (proximo quadro)"); }
+        else if (!strcmp(line, "menu on")) { SetMenu(true); lstrcpyA(msg, "menu aberto"); }
+        else if (!strcmp(line, "menu off")) { SetMenu(false); lstrcpyA(msg, "menu fechado"); }
+        else if (!strncmp(line, "tab ", 4)) { g_forceTab = atoi(line + 4); wsprintfA(msg, "aba %d", g_forceTab); }
+        else if (!strcmp(line, "fps on")) { Cfg().showFps = true; lstrcpyA(msg, "fps on"); }
+        else if (!strcmp(line, "fps off")) { Cfg().showFps = false; lstrcpyA(msg, "fps off"); }
+        else if (!strcmp(line, "quit")) { PostMessageW(g_hwnd, WM_CLOSE, 0, 0); lstrcpyA(msg, "WM_CLOSE enviado"); }
+        else if (!strcmp(line, "status")) {
+            const Stats& st = GetStats();
+            sprintf(msg, "fps=%.1f bb=%dx%d janela=%d traduzidos=%d redirecionados=%d entrada=%s",
+                    st.fps, st.bbWidth, st.bbHeight, st.windowed, st.translatedStrings, st.redirectedFiles, InputModeDescription());
+        }
+        else wsprintfA(msg, "comando desconhecido: %.100s", line);
+        DevResult(msg);
+        Log("Comando de teste: %s", msg);
+    }
+}
+
 void OverlayOnPresent(IDirect3DDevice9* dev) {
     if (!g_ready || !g_dx9Ready || dev != g_dev) return;
 
@@ -311,9 +367,13 @@ void OverlayOnPresent(IDirect3DDevice9* dev) {
         if (KeyPressed(Cfg().menuKey)) SetMenu(!g_menu);
         if (KeyPressed(Cfg().screenshotKey)) TakeScreenshot(dev);  // before drawing the overlay
     }
+    if (Cfg().devCommands) DevCommands(dev);
 
     bool showStatus = g_status[0] && NowSec() <= g_statusUntil;
-    if (!g_menu && !Cfg().showFps && !showStatus) return;
+    if (!g_menu && !Cfg().showFps && !showStatus) {
+        if (g_shotAfterOverlay) { g_shotAfterOverlay = false; TakeScreenshot(dev); }
+        return;
+    }
 
     ImGui_ImplDX9_NewFrame();
     ImGui_ImplWin32_NewFrame();
@@ -337,6 +397,7 @@ void OverlayOnPresent(IDirect3DDevice9* dev) {
     }
     if (oldTarget) { dev->SetRenderTarget(0, oldTarget); oldTarget->Release(); }
     if (backBuffer) backBuffer->Release();
+    if (g_shotAfterOverlay) { g_shotAfterOverlay = false; TakeScreenshot(dev); }
 }
 
 } // namespace cwe
