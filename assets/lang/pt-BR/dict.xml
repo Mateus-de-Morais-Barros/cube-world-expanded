@@ -1,0 +1,3119 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!-- Cube World Expanded: tradução PT-BR (gerado por tools/build_dict_ptbr.py) -->
+<root>
+
+  <name key="Wizard" tags="m">
+    <singular>Mago</singular>
+    <plural>Magos</plural>
+  </name>
+
+  <name key="OldMan" tags="m">
+    <singular>Velho</singular>
+    <plural>Velhos</plural>
+  </name>
+
+  <name key="LizardmanMale" tags="m">
+    <singular>Homem-lagarto</singular>
+    <plural>Homens-lagarto</plural>
+  </name>
+
+  <name key="LizardmanFemale" tags="f">
+    <singular>Mulher-lagarto</singular>
+    <plural>Mulheres-lagarto</plural>
+  </name>
+
+  <name key="GoblinMale" tags="m">
+    <singular>Goblin</singular>
+    <plural>Goblins</plural>
+  </name>
+
+  <name key="GoblinFemale" tags="f">
+    <singular>Goblin</singular>
+    <plural>Goblins</plural>
+  </name>
+
+  <name key="Crow" tags="m">
+    <singular>Corvo</singular>
+    <plural>Corvos</plural>
+  </name>
+
+  <name key="Parrot" tags="m">
+    <singular>Papagaio</singular>
+    <plural>Papagaios</plural>
+  </name>
+
+  <name key="Peacock" tags="m">
+    <singular>Pavão</singular>
+    <plural>Pavões</plural>
+  </name>
+
+  <name key="Seagull" tags="f">
+    <singular>Gaivota</singular>
+    <plural>Gaivotas</plural>
+  </name>
+
+  <name key="Bat" tags="m">
+    <singular>Morcego</singular>
+    <plural>Morcegos</plural>
+  </name>
+
+  <name key="Hornet" tags="f">
+    <singular>Vespa</singular>
+    <plural>Vespas</plural>
+  </name>
+
+  <name key="Bumblebee" tags="f">
+    <singular>Mamangava</singular>
+    <plural>Mamangavas</plural>
+  </name>
+
+  <name key="Koala" tags="m">
+    <singular>Coala</singular>
+    <plural>Coalas</plural>
+  </name>
+
+  <name key="InsectGuard" tags="m">
+    <singular>Guarda-inseto</singular>
+    <plural>Guardas-inseto</plural>
+  </name>
+
+  <name key="PlainRunner" tags="m">
+    <singular>Corredor das planícies</singular>
+    <plural>Corredores das planícies</plural>
+  </name>
+
+  <name key="LeafRunner" tags="m">
+    <singular>Corredor das folhas</singular>
+    <plural>Corredores das folhas</plural>
+  </name>
+
+  <name key="SnowRunner" tags="m">
+    <singular>Corredor da neve</singular>
+    <plural>Corredores da neve</plural>
+  </name>
+
+  <name key="DesertRunner" tags="m">
+    <singular>Corredor do deserto</singular>
+    <plural>Corredores do deserto</plural>
+  </name>
+
+  <name key="Frog" tags="m">
+    <singular>Sapo</singular>
+    <plural>Sapos</plural>
+  </name>
+
+  <name key="DwarfMale" tags="m">
+    <singular>Anão</singular>
+    <plural>Anões</plural>
+  </name>
+
+  <name key="DwarfFemale" tags="f">
+    <singular>Anã</singular>
+    <plural>Anãs</plural>
+  </name>
+
+  <name key="FrogmanMale" tags="m">
+    <singular>Homem-sapo</singular>
+    <plural>Homens-sapo</plural>
+  </name>
+
+  <name key="FrogmanFemale" tags="f">
+    <singular>Mulher-sapo</singular>
+    <plural>Mulheres-sapo</plural>
+  </name>
+
+  <name key="Mole" tags="f">
+    <singular>Toupeira</singular>
+    <plural>Toupeiras</plural>
+  </name>
+
+  <name key="Horus" tags="m">
+    <singular>Guardião ancestral</singular>
+    <plural>Guardiões ancestrais</plural>
+  </name>
+
+  <name key="Anubis" tags="m">
+    <singular>Guardião ancestral</singular>
+    <plural>Guardiões ancestrais</plural>
+  </name>
+
+  <name key="Biter" tags="m">
+    <singular>Mordedor</singular>
+    <plural>Mordedores</plural>
+  </name>
+
+  <name key="Squirrel" tags="m">
+    <singular>Esquilo</singular>
+    <plural>Esquilos</plural>
+  </name>
+
+  <name key="Raccoon" tags="m">
+    <singular>Guaxinim</singular>
+    <plural>Guaxinins</plural>
+  </name>
+
+  <name key="Duckbill" tags="m">
+    <singular>Ornitorrinco</singular>
+    <plural>Ornitorrincos</plural>
+  </name>
+
+  <name key="Crocodile" tags="m">
+    <singular>Crocodilo</singular>
+    <plural>Crocodilos</plural>
+  </name>
+
+  <name key="Owl" tags="f">
+    <singular>Coruja</singular>
+    <plural>Corujas</plural>
+  </name>
+
+  <name key="Crab" tags="m">
+    <singular>Caranguejo</singular>
+    <plural>Caranguejos</plural>
+  </name>
+
+  <name key="BarkBeetle" tags="m">
+    <singular>Besouro-de-casca</singular>
+    <plural>Besouros-de-casca</plural>
+  </name>
+
+  <name key="SnoutBeetle" tags="m">
+    <singular>Besouro-focinho</singular>
+    <plural>Besouros-focinho</plural>
+  </name>
+
+  <name key="LemonBeetle" tags="m">
+    <singular>Besouro-limão</singular>
+    <plural>Besouros-limão</plural>
+  </name>
+
+  <name key="FireBeetle" tags="m">
+    <singular>Besouro-de-fogo</singular>
+    <plural>Besouros-de-fogo</plural>
+  </name>
+
+  <name key="LemonFish" tags="m">
+    <singular>Peixe-limão</singular>
+    <plural>Peixes-limão</plural>
+  </name>
+
+  <name key="SapphireFish" tags="m">
+    <singular>Peixe-safira</singular>
+    <plural>Peixes-safira</plural>
+  </name>
+
+  <name key="Shark" tags="m">
+    <singular>Tubarão</singular>
+    <plural>Tubarões</plural>
+  </name>
+
+  <name key="LanternFish" tags="m">
+    <singular>Peixe-lanterna</singular>
+    <plural>Peixes-lanterna</plural>
+  </name>
+
+  <name key="MawFish" tags="m">
+    <singular>Peixe-bocarra</singular>
+    <plural>Peixes-bocarra</plural>
+  </name>
+
+  <name key="Piranha" tags="f">
+    <singular>Piranha</singular>
+    <plural>Piranhas</plural>
+  </name>
+
+  <name key="Blowfish" tags="m">
+    <singular>Baiacu</singular>
+    <plural>Baiacus</plural>
+  </name>
+
+  <name key="Seahorse" tags="m">
+    <singular>Cavalo-marinho</singular>
+    <plural>Cavalos-marinhos</plural>
+  </name>
+
+  <name key="Vase" tags="m">
+    <singular>Vaso</singular>
+    <plural>Vasos</plural>
+  </name>
+
+  <name key="SeaCrab" tags="m">
+    <singular>Caranguejo-do-mar</singular>
+    <plural>Caranguejos-do-mar</plural>
+  </name>
+
+  <name key="Penguin" tags="m">
+    <singular>Pinguim</singular>
+    <plural>Pinguins</plural>
+  </name>
+
+  <name key="OrcMale" tags="m">
+    <singular>Orc</singular>
+    <plural>Orcs</plural>
+  </name>
+
+  <name key="OrcFemale" tags="f">
+    <singular>Orc</singular>
+    <plural>Orcs</plural>
+  </name>
+
+  <name key="UndeadMale" tags="m">
+    <singular>Morto-vivo</singular>
+    <plural>Mortos-vivos</plural>
+  </name>
+
+  <name key="UndeadFemale" tags="f">
+    <singular>Morta-viva</singular>
+    <plural>Mortas-vivas</plural>
+  </name>
+
+  <name key="Skeleton" tags="m">
+    <singular>Esqueleto</singular>
+    <plural>Esqueletos</plural>
+  </name>
+
+  <name key="Dragon" tags="m">
+    <singular>Dragão</singular>
+    <plural>Dragões</plural>
+  </name>
+
+  <name key="IronDeposit" tags="f">
+    <singular>Jazida de ferro</singular>
+    <plural>Jazidas de ferro</plural>
+  </name>
+
+  <name key="GoldDeposit" tags="f">
+    <singular>Jazida de ouro</singular>
+    <plural>Jazidas de ouro</plural>
+  </name>
+
+  <name key="SilverDeposit" tags="f">
+    <singular>Jazida de prata</singular>
+    <plural>Jazidas de prata</plural>
+  </name>
+
+  <name key="SandstoneDeposit" tags="f">
+    <singular>Jazida de arenito</singular>
+    <plural>Jazidas de arenito</plural>
+  </name>
+
+  <name key="IceCrystalDeposit" tags="f">
+    <singular>Jazida de cristal de gelo</singular>
+    <plural>Jazidas de cristal de gelo</plural>
+  </name>
+
+  <name key="EmeraldDeposit" tags="f">
+    <singular>Jazida de esmeralda</singular>
+    <plural>Jazidas de esmeralda</plural>
+  </name>
+
+  <name key="DiamondDeposit" tags="f">
+    <singular>Jazida de diamante</singular>
+    <plural>Jazidas de diamante</plural>
+  </name>
+
+  <name key="RubyDeposit" tags="f">
+    <singular>Jazida de rubi</singular>
+    <plural>Jazidas de rubi</plural>
+  </name>
+
+  <name key="SapphireDeposit" tags="f">
+    <singular>Jazida de safira</singular>
+    <plural>Jazidas de safira</plural>
+  </name>
+
+  <name key="HumanMale" tags="m">
+    <singular>Humano</singular>
+    <plural>Humanos</plural>
+  </name>
+
+  <name key="HumanFemale" tags="f">
+    <singular>Humana</singular>
+    <plural>Humanas</plural>
+  </name>
+
+  <name key="ElfMale" tags="m">
+    <singular>Elfo</singular>
+    <plural>Elfos</plural>
+  </name>
+
+  <name key="ElfFemale" tags="f">
+    <singular>Elfa</singular>
+    <plural>Elfas</plural>
+  </name>
+
+  <name key="Bunny" tags="m">
+    <singular>Coelhinho</singular>
+    <plural>Coelhinhos</plural>
+  </name>
+
+  <name key="Porcupine" tags="m">
+    <singular>Porco-espinho</singular>
+    <plural>Porcos-espinho</plural>
+  </name>
+
+  <name key="Collie" tags="m">
+    <singular>Collie</singular>
+    <plural>Collies</plural>
+  </name>
+
+  <name key="ShepherdDog" tags="m">
+    <singular>Cão pastor</singular>
+    <plural>Cães pastores</plural>
+  </name>
+
+  <name key="Cow" tags="f">
+    <singular>Vaca</singular>
+    <plural>Vacas</plural>
+  </name>
+
+  <name key="Alpaca" tags="f">
+    <singular>Alpaca</singular>
+    <plural>Alpacas</plural>
+  </name>
+
+  <name key="BrownAlpaca" tags="f">
+    <singular>Alpaca</singular>
+    <plural>Alpacas</plural>
+  </name>
+
+  <name key="SkullBull" tags="m">
+    <singular>Touro-caveira</singular>
+    <plural>Touros-caveira</plural>
+  </name>
+
+  <name key="Egg" tags="m">
+    <singular>Ovo</singular>
+    <plural>Ovos</plural>
+  </name>
+
+  <name key="Turtle" tags="f">
+    <singular>Tartaruga</singular>
+    <plural>Tartarugas</plural>
+  </name>
+
+  <name key="Terrier" tags="m">
+    <singular>Terrier</singular>
+    <plural>Terriers</plural>
+  </name>
+
+  <name key="ScottishTerrier" tags="m">
+    <singular>Terrier escocês</singular>
+    <plural>Terriers escoceses</plural>
+  </name>
+
+  <name key="Panther" tags="f">
+    <singular>Pantera</singular>
+    <plural>Panteras</plural>
+  </name>
+
+  <name key="Cat" tags="m">
+    <singular>Gato</singular>
+    <plural>Gatos</plural>
+  </name>
+
+  <name key="BrownCat" tags="m">
+    <singular>Gato</singular>
+    <plural>Gatos</plural>
+  </name>
+
+  <name key="WhiteCat" tags="m">
+    <singular>Gato</singular>
+    <plural>Gatos</plural>
+  </name>
+
+  <name key="Pig" tags="m">
+    <singular>Porco</singular>
+    <plural>Porcos</plural>
+  </name>
+
+  <name key="Sheep" tags="f">
+    <singular>Ovelha</singular>
+    <plural>Ovelhas</plural>
+  </name>
+
+  <name key="Horse" tags="m">
+    <singular>Cavalo</singular>
+    <plural>Cavalos</plural>
+  </name>
+
+  <name key="Camel" tags="m">
+    <singular>Camelo</singular>
+    <plural>Camelos</plural>
+  </name>
+
+  <name key="Monkey" tags="m">
+    <singular>Macaco</singular>
+    <plural>Macacos</plural>
+  </name>
+
+  <name key="Chicken" tags="f">
+    <singular>Galinha</singular>
+    <plural>Galinhas</plural>
+  </name>
+
+  <name key="Wolf" tags="m">
+    <singular>Lobo</singular>
+    <plural>Lobos</plural>
+  </name>
+
+  <name key="Devourer" tags="m">
+    <singular>Devorador</singular>
+    <plural>Devoradores</plural>
+  </name>
+
+  <name key="Fly" tags="f">
+    <singular>Mosca</singular>
+    <plural>Moscas</plural>
+  </name>
+
+  <name key="Midge" tags="m">
+    <singular>Mosquitinho</singular>
+    <plural>Mosquitinhos</plural>
+  </name>
+
+  <name key="Mosquito" tags="m">
+    <singular>Pernilongo</singular>
+    <plural>Pernilongos</plural>
+  </name>
+
+  <name key="GreenSlime" tags="f">
+    <singular>Gosma</singular>
+    <plural>Gosmas</plural>
+  </name>
+
+  <name key="PinkSlime" tags="f">
+    <singular>Gosma</singular>
+    <plural>Gosmas</plural>
+  </name>
+
+  <name key="YellowSlime" tags="f">
+    <singular>Gosma</singular>
+    <plural>Gosmas</plural>
+  </name>
+
+  <name key="BlueSlime" tags="f">
+    <singular>Gosma</singular>
+    <plural>Gosmas</plural>
+  </name>
+
+  <name key="Witch" tags="f">
+    <singular>Bruxa</singular>
+    <plural>Bruxas</plural>
+  </name>
+
+  <name key="Gnobold" tags="m">
+    <singular>Gnobold</singular>
+    <plural>Gnobolds</plural>
+  </name>
+
+  <name key="Insectoid" tags="m">
+    <singular>Insetoide</singular>
+    <plural>Insetoides</plural>
+  </name>
+
+  <name key="Jester" tags="m">
+    <singular>Bobo da corte</singular>
+    <plural>Bobos da corte</plural>
+  </name>
+
+  <name key="Gnoll" tags="m">
+    <singular>Gnoll</singular>
+    <plural>Gnolls</plural>
+  </name>
+
+  <name key="PolarGnoll" tags="m">
+    <singular>Gnoll polar</singular>
+    <plural>Gnolls polares</plural>
+  </name>
+
+  <name key="Mermaid" tags="f">
+    <singular>Sereia</singular>
+    <plural>Sereias</plural>
+  </name>
+
+  <name key="Merman" tags="m">
+    <singular>Tritão</singular>
+    <plural>Tritões</plural>
+  </name>
+
+  <name key="Mammoth" tags="m">
+    <singular>Mamute</singular>
+    <plural>Mamutes</plural>
+  </name>
+
+  <name key="Cyclops" tags="m">
+    <singular>Ciclope</singular>
+    <plural>Ciclopes</plural>
+  </name>
+
+  <name key="RuneGiant" tags="m">
+    <singular>Gigante rúnico</singular>
+    <plural>Gigantes rúnicos</plural>
+  </name>
+
+  <name key="Yeti" tags="m">
+    <singular>Yeti</singular>
+    <plural>Yetis</plural>
+  </name>
+
+  <name key="Golem" tags="m">
+    <singular>Golem</singular>
+    <plural>Golens</plural>
+  </name>
+
+  <name key="EmberGolem" tags="m">
+    <singular>Golem de brasa</singular>
+    <plural>Golens de brasa</plural>
+  </name>
+
+  <name key="SnowGolem" tags="m">
+    <singular>Golem de neve</singular>
+    <plural>Golens de neve</plural>
+  </name>
+
+  <name key="HellDemon" tags="m">
+    <singular>Demônio infernal</singular>
+    <plural>Demônios infernais</plural>
+  </name>
+
+  <name key="Ogre" tags="m">
+    <singular>Ogro</singular>
+    <plural>Ogros</plural>
+  </name>
+
+  <name key="Rockling" tags="m">
+    <singular>Pedregulho</singular>
+    <plural>Pedregulhos</plural>
+  </name>
+
+  <name key="SpikeCreature" tags="f">
+    <singular>Criatura espinhosa</singular>
+    <plural>Criaturas espinhosas</plural>
+  </name>
+
+  <name key="Spectrino" tags="m">
+    <singular>Spectrino</singular>
+    <plural>Spectrinos</plural>
+  </name>
+
+  <name key="Djinn" tags="m">
+    <singular>Djinn</singular>
+    <plural>Djinns</plural>
+  </name>
+
+  <name key="Minotaur" tags="m">
+    <singular>Minotauro</singular>
+    <plural>Minotauros</plural>
+  </name>
+
+  <name key="Frightener" tags="m">
+    <singular>Assombrador</singular>
+    <plural>Assombradores</plural>
+  </name>
+
+  <name key="SandHorror" tags="m">
+    <singular>Horror das areias</singular>
+    <plural>Horrores das areias</plural>
+  </name>
+
+  <name key="Imp" tags="m">
+    <singular>Diabrete</singular>
+    <plural>Diabretes</plural>
+  </name>
+
+  <name key="Vampire" tags="m">
+    <singular>Vampiro</singular>
+    <plural>Vampiros</plural>
+  </name>
+
+  <name key="Spitter" tags="m">
+    <singular>Cuspidor</singular>
+    <plural>Cuspidores</plural>
+  </name>
+
+  <name key="PlantCreature" tags="m">
+    <singular>Bulbinho</singular>
+    <plural>Bulbinhos</plural>
+  </name>
+
+  <name key="RadishCreature" tags="m">
+    <singular>Rabanetinho</singular>
+    <plural>Rabanetinhos</plural>
+  </name>
+
+  <name key="Onionling" tags="f">
+    <singular>Cebolinha</singular>
+    <plural>Cebolinhas</plural>
+  </name>
+
+  <name key="DesertOnionling" tags="f">
+    <singular>Cebolinha do deserto</singular>
+    <plural>Cebolinhas do deserto</plural>
+  </name>
+
+  <name key="Ginseng" tags="m">
+    <singular>Ginseng</singular>
+    <plural>Ginsengs</plural>
+  </name>
+
+  <name key="Bush" tags="m">
+    <singular>Arbusto</singular>
+    <plural>Arbustos</plural>
+  </name>
+
+  <name key="SnowBush" tags="m">
+    <singular>Arbusto</singular>
+    <plural>Arbustos</plural>
+  </name>
+
+  <name key="SnowBerryBush" tags="m">
+    <singular>Arbusto de baga-da-neve</singular>
+    <plural>Arbustos de baga-da-neve</plural>
+  </name>
+
+  <name key="SnowBerry" tags="f">
+    <singular>Baga-da-neve</singular>
+    <plural>Bagas-da-neve</plural>
+  </name>
+
+  <name key="SnowBerryMash" tags="m">
+    <singular>Purê de baga-da-neve</singular>
+    <plural>Purês de baga-da-neve</plural>
+  </name>
+
+  <name key="ThornTree" tags="f">
+    <singular>Árvore espinhosa</singular>
+    <plural>Árvores espinhosas</plural>
+  </name>
+
+  <name key="Cactus" tags="m">
+    <singular>Cacto</singular>
+    <plural>Cactos</plural>
+  </name>
+
+  <name key="Dummy" tags="m">
+    <singular>Boneco de treino</singular>
+    <plural>Bonecos de treino</plural>
+  </name>
+
+  <name key="Aim" tags="m">
+    <singular>Alvo</singular>
+    <plural>Alvos</plural>
+  </name>
+
+  <name key="CottonPlant" tags="m">
+    <singular>Algodoeiro</singular>
+    <plural>Algodoeiros</plural>
+  </name>
+
+  <name key="Capsule" tags="f">
+    <singular>Cápsula</singular>
+    <plural>Cápsulas</plural>
+  </name>
+
+  <name key="Scrub" tags="f">
+    <singular>Moita</singular>
+    <plural>Moitas</plural>
+  </name>
+
+  <name key="CobwebScrub" tags="f">
+    <singular>Moita</singular>
+    <plural>Moitas</plural>
+  </name>
+
+  <name key="FireScrub" tags="f">
+    <singular>Moita de fogo</singular>
+    <plural>Moitas de fogo</plural>
+  </name>
+
+  <name key="Scarecrow" tags="m">
+    <singular>Espantalho</singular>
+    <plural>Espantalhos</plural>
+  </name>
+
+  <name key="NomadMale" tags="m">
+    <singular>Nômade</singular>
+    <plural>Nômades</plural>
+  </name>
+
+  <name key="NomadFemale" tags="f">
+    <singular>Nômade</singular>
+    <plural>Nômades</plural>
+  </name>
+
+  <name key="Saurian" tags="m">
+    <singular>Sáurio</singular>
+    <plural>Sáurios</plural>
+  </name>
+
+  <name key="Zombie" tags="m">
+    <singular>Zumbi</singular>
+    <plural>Zumbis</plural>
+  </name>
+
+  <name key="Lich" tags="m">
+    <singular>Lich</singular>
+    <plural>Liches</plural>
+  </name>
+
+  <name key="Troll" tags="m">
+    <singular>Troll</singular>
+    <plural>Trolls</plural>
+  </name>
+
+  <name key="Werewolf" tags="m">
+    <singular>Lobisomem</singular>
+    <plural>Lobisomens</plural>
+  </name>
+
+  <name key="DarkTroll" tags="m">
+    <singular>Troll sombrio</singular>
+    <plural>Trolls sombrios</plural>
+  </name>
+
+  <name key="Cave" tags="f">
+    <singular>Caverna</singular>
+    <plural>Cavernas</plural>
+  </name>
+
+  <name key="Artifact" tags="m">
+    <singular>Artefato</singular>
+    <plural>Artefatos</plural>
+  </name>
+
+  <name key="Amulet" tags="m">
+    <singular>Amuleto</singular>
+    <plural>Amuletos</plural>
+  </name>
+
+  <name key="Ring" tags="m">
+    <singular>Anel</singular>
+    <plural>Anéis</plural>
+  </name>
+
+  <name key="Amulet1" tags="m">
+    <singular>Amuleto</singular>
+    <plural>Amuletos</plural>
+  </name>
+
+  <name key="Amulet2" tags="m">
+    <singular>Amuleto</singular>
+    <plural>Amuletos</plural>
+  </name>
+
+  <name key="Statue" tags="f">
+    <singular>Estátua</singular>
+    <plural>Estátuas</plural>
+  </name>
+
+  <name key="Door">
+    <singular>Porta</singular>
+  </name>
+
+  <name key="BigDoor">
+    <singular>Porta</singular>
+  </name>
+
+  <name key="Window">
+    <singular>Janela</singular>
+  </name>
+
+  <name key="CastleWindow">
+    <singular>Janela</singular>
+  </name>
+
+  <name key="Gate">
+    <singular>Portão</singular>
+  </name>
+
+  <name key="FireTrap">
+    <singular>Armadilha de fogo</singular>
+  </name>
+
+  <name key="SpikeTrap">
+    <singular>Armadilha de espinhos</singular>
+  </name>
+
+  <name key="StompTrap">
+    <singular>Armadilha esmagadora</singular>
+  </name>
+
+  <name key="Lever">
+    <singular>Alavanca</singular>
+  </name>
+
+  <name key="Chest">
+    <singular>Baú</singular>
+  </name>
+
+  <name key="Table">
+    <singular>Mesa</singular>
+  </name>
+
+  <name key="Stool">
+    <singular>Banquinho</singular>
+  </name>
+
+  <name key="Bench">
+    <singular>Banco</singular>
+  </name>
+
+  <name key="Bed">
+    <singular>Cama</singular>
+  </name>
+
+  <name key="BedTable">
+    <singular>Criado-mudo</singular>
+  </name>
+
+  <name key="MarketStand1">
+    <singular>Barraca do mercado</singular>
+  </name>
+
+  <name key="MarketStand2">
+    <singular>Barraca do mercado</singular>
+  </name>
+
+  <name key="MarketStand3">
+    <singular>Barraca do mercado</singular>
+  </name>
+
+  <name key="Barrel">
+    <singular>Barril</singular>
+  </name>
+
+  <name key="Crate">
+    <singular>Caixote</singular>
+  </name>
+
+  <name key="OpenCrate">
+    <singular>Caixote</singular>
+  </name>
+
+  <name key="Sack">
+    <singular>Saco</singular>
+  </name>
+
+  <name key="Shelter">
+    <singular>Abrigo</singular>
+  </name>
+
+  <name key="Cupboard">
+    <singular>Armário</singular>
+  </name>
+
+  <name key="Desktop">
+    <singular>Escrivaninha</singular>
+  </name>
+
+  <name key="Counter">
+    <singular>Balcão</singular>
+  </name>
+
+  <name key="Shelf1">
+    <singular>Prateleira</singular>
+  </name>
+
+  <name key="Shelf2">
+    <singular>Prateleira</singular>
+  </name>
+
+  <name key="Shelf3">
+    <singular>Prateleira</singular>
+  </name>
+
+  <name key="Corpse">
+    <singular>Cadáver</singular>
+  </name>
+
+  <name key="Statue" tags="f">
+    <singular>Estátua</singular>
+  </name>
+
+  <name key="RuneStone">
+    <singular>Pedra rúnica</singular>
+  </name>
+
+  <name key="Artifact" tags="m">
+    <singular>Artefato</singular>
+  </name>
+
+  <name key="FlowerBox1">
+    <singular>Floreira</singular>
+  </name>
+
+  <name key="FlowerBox2">
+    <singular>Floreira</singular>
+  </name>
+
+  <name key="FlowerBox3">
+    <singular>Floreira</singular>
+  </name>
+
+  <name key="StreetLight">
+    <singular>Poste de luz</singular>
+  </name>
+
+  <name key="FireStreetLight">
+    <singular>Poste de luz</singular>
+  </name>
+
+  <name key="Fence1">
+    <singular>Cerca</singular>
+  </name>
+
+  <name key="Fence2">
+    <singular>Cerca</singular>
+  </name>
+
+  <name key="Fence3">
+    <singular>Cerca</singular>
+  </name>
+
+  <name key="Fence4">
+    <singular>Cerca</singular>
+  </name>
+
+  <name key="Furnace">
+    <singular>Fornalha</singular>
+  </name>
+
+  <name key="Anvil">
+    <singular>Bigorna</singular>
+  </name>
+
+  <name key="SpinningWheel">
+    <singular>Roda de fiar</singular>
+  </name>
+
+  <name key="Loom">
+    <singular>Tear</singular>
+  </name>
+
+  <name key="SawBench">
+    <singular>Serra</singular>
+  </name>
+
+  <name key="Workbench">
+    <singular>Bancada</singular>
+  </name>
+
+  <name key="CustomizationBench">
+    <singular>Bancada de personalização</singular>
+  </name>
+
+  <name key="Vase1">
+    <singular>Vaso</singular>
+  </name>
+
+  <name key="Vase2">
+    <singular>Vaso</singular>
+  </name>
+
+  <name key="Vase3">
+    <singular>Vaso</singular>
+  </name>
+
+  <name key="Vase4">
+    <singular>Vaso</singular>
+  </name>
+
+  <name key="Vase5">
+    <singular>Vaso</singular>
+  </name>
+
+  <name key="Vase6">
+    <singular>Vaso</singular>
+  </name>
+
+  <name key="Vase7">
+    <singular>Vaso</singular>
+  </name>
+
+  <name key="Vase8">
+    <singular>Vaso</singular>
+  </name>
+
+  <name key="Vase9">
+    <singular>Vaso</singular>
+  </name>
+
+  <name key="Campfire">
+    <singular>Fogueira</singular>
+  </name>
+
+  <name key="Tent">
+    <singular>Barraca</singular>
+  </name>
+
+  <name key="BeachUmbrella">
+    <singular>Guarda-sol</singular>
+  </name>
+
+  <name key="BeachTowel">
+    <singular>Toalha de praia</singular>
+  </name>
+
+  <name key="Boots" tags="p fp">
+    <singular>Botas</singular>
+    <plural>Botas</plural>
+  </name>
+
+  <name key="Gloves" tags="p fp">
+    <singular>Luvas</singular>
+    <plural>Luvas</plural>
+  </name>
+
+  <name key="ChestArmor" tags="m">
+    <singular>Peitoral</singular>
+    <plural>Peitorais</plural>
+  </name>
+
+  <name key="ShoulderArmor" tags="p fp">
+    <singular>Ombreiras</singular>
+    <plural>Ombreiras</plural>
+  </name>
+
+  <name key="Sword" tags="f">
+    <singular>Espada</singular>
+    <plural>Espadas</plural>
+  </name>
+
+  <name key="Dagger" tags="f">
+    <singular>Adaga</singular>
+    <plural>Adagas</plural>
+  </name>
+
+  <name key="Fist" tags="f">
+    <singular>Soqueira</singular>
+    <plural>Soqueiras</plural>
+  </name>
+
+  <name key="Mace" tags="f">
+    <singular>Maça</singular>
+    <plural>Maças</plural>
+  </name>
+
+  <name key="Axe" tags="m">
+    <singular>Machado</singular>
+    <plural>Machados</plural>
+  </name>
+
+  <name key="Bow" tags="m">
+    <singular>Arco</singular>
+    <plural>Arcos</plural>
+  </name>
+
+  <name key="Crossbow" tags="f">
+    <singular>Besta</singular>
+    <plural>Bestas</plural>
+  </name>
+
+  <name key="Boomerang" tags="m">
+    <singular>Bumerangue</singular>
+    <plural>Bumerangues</plural>
+  </name>
+
+  <name key="Arrows" tags="p fp">
+    <singular>Flechas</singular>
+    <plural>Flechas</plural>
+  </name>
+
+  <name key="Arrow" tags="f">
+    <singular>Flecha</singular>
+    <plural>Flechas</plural>
+  </name>
+
+  <name key="Torch" tags="f">
+    <singular>Tocha</singular>
+    <plural>Tochas</plural>
+  </name>
+
+  <name key="Staff" tags="m">
+    <singular>Cajado</singular>
+    <plural>Cajados</plural>
+  </name>
+
+  <name key="Wand" tags="f">
+    <singular>Varinha</singular>
+    <plural>Varinhas</plural>
+  </name>
+
+  <name key="Bracelet" tags="m">
+    <singular>Bracelete</singular>
+    <plural>Braceletes</plural>
+  </name>
+
+  <name key="Shield" tags="m">
+    <singular>Escudo</singular>
+    <plural>Escudos</plural>
+  </name>
+
+  <name key="Greatsword" tags="m">
+    <singular>Espadão</singular>
+    <plural>Espadões</plural>
+  </name>
+
+  <name key="Greataxe" tags="m">
+    <singular>Machado de guerra</singular>
+    <plural>Machados de guerra</plural>
+  </name>
+
+  <name key="Greatmace" tags="f">
+    <singular>Maça de guerra</singular>
+    <plural>Maças de guerra</plural>
+  </name>
+
+  <name key="Longsword" tags="f">
+    <singular>Espada longa</singular>
+    <plural>Espadas longas</plural>
+  </name>
+
+  <name key="Coin" tags="f">
+    <singular>Moeda</singular>
+    <plural>Moedas</plural>
+  </name>
+
+  <name key="Candle" tags="f">
+    <singular>Vela</singular>
+    <plural>Velas</plural>
+  </name>
+
+  <name key="HangGlider" tags="f">
+    <singular>Asa-delta</singular>
+    <plural>Asas-delta</plural>
+  </name>
+
+  <name key="Boat" tags="m">
+    <singular>Barco</singular>
+    <plural>Barcos</plural>
+  </name>
+
+  <name key="Lamp" tags="f">
+    <singular>Lanterna</singular>
+    <plural>Lanternas</plural>
+  </name>
+
+  <name key="ManaCube" tags="m">
+    <singular>Cubo de mana</singular>
+    <plural>Cubos de mana</plural>
+  </name>
+
+  <name key="Mushroom" tags="m">
+    <singular>Cogumelo</singular>
+    <plural>Cogumelos</plural>
+  </name>
+
+  <name key="ShimmerMushroom" tags="m">
+    <singular>Cogumelo cintilante</singular>
+    <plural>Cogumelos cintilantes</plural>
+  </name>
+
+  <name key="GinsengRoot" tags="f">
+    <singular>Raiz de ginseng</singular>
+    <plural>Raízes de ginseng</plural>
+  </name>
+
+  <name key="MushroomSpit" tags="m">
+    <singular>Espetinho de cogumelo</singular>
+    <plural>Espetinhos de cogumelo</plural>
+  </name>
+
+  <name key="Cookie">
+    <singular>Biscoito</singular>
+    <plural>Biscoitos</plural>
+  </name>
+
+  <name key="Bait">
+    <singular>Ração</singular>
+    <plural>Ração</plural>
+  </name>
+
+  <name key="BlueJelly">
+    <singular>Geleia azul</singular>
+    <plural>Geleias azuis</plural>
+  </name>
+
+  <name key="GreenJelly">
+    <singular>Geleia verde</singular>
+    <plural>Geleias verdes</plural>
+  </name>
+
+  <name key="PinkJelly">
+    <singular>Geleia rosa</singular>
+    <plural>Geleias rosa</plural>
+  </name>
+
+  <name key="YellowJelly">
+    <singular>Geleia amarela</singular>
+    <plural>Geleias amarelas</plural>
+  </name>
+
+  <name key="Carrot">
+    <singular>Cenoura</singular>
+    <plural>Cenouras</plural>
+  </name>
+
+  <name key="PumpkinMash">
+    <singular>Purê de abóbora</singular>
+    <plural>Purês de abóbora</plural>
+  </name>
+
+  <name key="Candy">
+    <singular>Bala</singular>
+    <plural>Balas</plural>
+  </name>
+
+  <name key="Lollipop">
+    <singular>Pirulito</singular>
+    <plural>Pirulitos</plural>
+  </name>
+
+  <name key="Softice">
+    <singular>Sorvete de casquinha</singular>
+    <plural>Sorvetes de casquinha</plural>
+  </name>
+
+  <name key="ChocolateDonut">
+    <singular>Rosquinha de chocolate</singular>
+    <plural>Rosquinhas de chocolate</plural>
+  </name>
+
+  <name key="CottonCandy">
+    <singular>Algodão-doce</singular>
+    <plural>Algodões-doces</plural>
+  </name>
+
+  <name key="Popcorn">
+    <singular>Pipoca</singular>
+    <plural>Pipocas</plural>
+  </name>
+
+  <name key="CerealBar">
+    <singular>Barra de cereal</singular>
+    <plural>Barras de cereal</plural>
+  </name>
+
+  <name key="StrawberryCake">
+    <singular>Bolo de morango</singular>
+    <plural>Bolos de morango</plural>
+  </name>
+
+  <name key="ChocolateCake">
+    <singular>Bolo de chocolate</singular>
+    <plural>Bolos de chocolate</plural>
+  </name>
+
+  <name key="ChocolateCupcake">
+    <singular>Cupcake de chocolate</singular>
+    <plural>Cupcakes de chocolate</plural>
+  </name>
+
+  <name key="VanillaCupcake">
+    <singular>Cupcake de baunilha</singular>
+    <plural>Cupcakes de baunilha</plural>
+  </name>
+
+  <name key="BananaSplit">
+    <singular>Banana split</singular>
+    <plural>Bananas split</plural>
+  </name>
+
+  <name key="Croissant">
+    <singular>Croissant</singular>
+    <plural>Croissants</plural>
+  </name>
+
+  <name key="Bread">
+    <singular>Pão</singular>
+    <plural>Pães</plural>
+  </name>
+
+  <name key="Lolly">
+    <singular>Picolé</singular>
+    <plural>Picolés</plural>
+  </name>
+
+  <name key="LemonTart">
+    <singular>Torta de limão</singular>
+    <plural>Tortas de limão</plural>
+  </name>
+
+  <name key="ChocolateCookie">
+    <singular>Cookie de chocolate</singular>
+    <plural>Cookies de chocolate</plural>
+  </name>
+
+  <name key="BubbleGum">
+    <singular>Chiclete</singular>
+    <plural>Chicletes</plural>
+  </name>
+
+  <name key="LicoriceCandy">
+    <singular>Bala de alcaçuz</singular>
+    <plural>Balas de alcaçuz</plural>
+  </name>
+
+  <name key="CinnamonRole">
+    <singular>Rolinho de canela</singular>
+    <plural>Rolinhos de canela</plural>
+  </name>
+
+  <name key="AppleRing">
+    <singular>Rodela de maçã</singular>
+    <plural>Rodelas de maçã</plural>
+  </name>
+
+  <name key="Waffle">
+    <singular>Waffle</singular>
+    <plural>Waffles</plural>
+  </name>
+
+  <name key="WaterIce">
+    <singular>Raspadinha</singular>
+    <plural>Raspadinhas</plural>
+  </name>
+
+  <name key="DateCookie">
+    <singular>Biscoito de tâmara</singular>
+    <plural>Biscoitos de tâmara</plural>
+  </name>
+
+  <name key="CandiedApple">
+    <singular>Maçã do amor</singular>
+    <plural>Maçãs do amor</plural>
+  </name>
+
+  <name key="StrawberryCocktail">
+    <singular>Coquetel de morango</singular>
+    <plural>Coquetéis de morango</plural>
+  </name>
+
+  <name key="MilkChocolateBar">
+    <singular>Barra de chocolate ao leite</singular>
+    <plural>Barras de chocolate ao leite</plural>
+  </name>
+
+  <name key="CaramelChocolateBar">
+    <singular>Barra de chocolate com caramelo</singular>
+    <plural>Barras de chocolate com caramelo</plural>
+  </name>
+
+  <name key="MintChocolateBar">
+    <singular>Barra de chocolate com menta</singular>
+    <plural>Barras de chocolate com menta</plural>
+  </name>
+
+  <name key="WhiteChocolateBar">
+    <singular>Barra de chocolate branco</singular>
+    <plural>Barras de chocolate branco</plural>
+  </name>
+
+  <name key="SugarCandy">
+    <singular>Bala de açúcar</singular>
+    <plural>Balas de açúcar</plural>
+  </name>
+
+  <name key="BlackberryMarmelade">
+    <singular>Geleia de amora</singular>
+    <plural>Geleias de amora</plural>
+  </name>
+
+  <name key="SaltedCaramel">
+    <singular>Caramelo salgado</singular>
+    <plural>Caramelos salgados</plural>
+  </name>
+
+  <name key="GingerTartlet">
+    <singular>Tortinha de gengibre</singular>
+    <plural>Tortinhas de gengibre</plural>
+  </name>
+
+  <name key="MangoJuice">
+    <singular>Suco de manga</singular>
+    <plural>Sucos de manga</plural>
+  </name>
+
+  <name key="FruitBasket">
+    <singular>Cesta de frutas</singular>
+    <plural>Cestas de frutas</plural>
+  </name>
+
+  <name key="MelonIceCream">
+    <singular>Sorvete de melão</singular>
+    <plural>Sorvetes de melão</plural>
+  </name>
+
+  <name key="BloodOrangeJuice">
+    <singular>Suco de laranja-sanguínea</singular>
+    <plural>Sucos de laranja-sanguínea</plural>
+  </name>
+
+  <name key="Pancakes">
+    <singular>Panquecas</singular>
+    <plural>Panquecas</plural>
+  </name>
+
+  <name key="Curry">
+    <singular>Curry</singular>
+    <plural>Currys</plural>
+  </name>
+
+  <name key="BiscuitRole">
+    <singular>Rocambole</singular>
+    <plural>Rocamboles</plural>
+  </name>
+
+  <name key="Pumpkin">
+    <singular>Abóbora</singular>
+    <plural>Abóboras</plural>
+  </name>
+
+  <name key="Pineapple">
+    <singular>Abacaxi</singular>
+    <plural>Abacaxis</plural>
+  </name>
+
+  <name key="PineappleSlice">
+    <singular>Fatia de abacaxi</singular>
+    <plural>Fatias de abacaxi</plural>
+  </name>
+
+  <name key="PumpkinMuffin">
+    <singular>Muffin de abóbora</singular>
+    <plural>Muffins de abóbora</plural>
+  </name>
+
+  <name key="LifePotion">
+    <singular>Poção de vida</singular>
+    <plural>Poções de vida</plural>
+  </name>
+
+  <name key="CactusPotion">
+    <singular>Poção de cacto</singular>
+    <plural>Poções de cacto</plural>
+  </name>
+
+  <name key="ManaPotion">
+    <singular>Poção de mana</singular>
+    <plural>Poções de mana</plural>
+  </name>
+
+  <name key="Heartflower">
+    <singular>Flor-coração</singular>
+    <plural>Flores-coração</plural>
+  </name>
+
+  <name key="PricklyPear">
+    <singular>Figo-da-índia</singular>
+    <plural>Figos-da-índia</plural>
+  </name>
+
+  <name key="FrozenHeartflower">
+    <singular>Flor-de-gelo</singular>
+    <plural>Flores-de-gelo</plural>
+  </name>
+
+  <name key="Soulflower">
+    <singular>Flor-da-alma</singular>
+    <plural>Flores-da-alma</plural>
+  </name>
+
+  <name key="GinsengSoup">
+    <singular>Sopa de ginseng</singular>
+    <plural>Sopas de ginseng</plural>
+  </name>
+
+  <name key="RadishSlice">
+    <singular>Fatia de rabanete</singular>
+    <plural>Fatias de rabanete</plural>
+  </name>
+
+  <name key="OnionSlice">
+    <singular>Fatia de cebola</singular>
+    <plural>Fatias de cebola</plural>
+  </name>
+
+  <name key="WaterFlask">
+    <singular>Cantil de água</singular>
+    <plural>Cantis de água</plural>
+  </name>
+
+  <name key="Bomb">
+    <singular>Bomba</singular>
+    <plural>Bombas</plural>
+  </name>
+
+  <name key="Nugget">
+    <singular>Pepita</singular>
+    <plural>Pepitas</plural>
+  </name>
+
+  <name key="Log">
+    <singular>Tora</singular>
+    <plural>Toras</plural>
+  </name>
+
+  <name key="Feather">
+    <singular>Pena</singular>
+    <plural>Penas</plural>
+  </name>
+
+  <name key="Horn">
+    <singular>Chifre</singular>
+    <plural>Chifres</plural>
+  </name>
+
+  <name key="Claw">
+    <singular>Garra</singular>
+    <plural>Garras</plural>
+  </name>
+
+  <name key="Fiber">
+    <singular>Fibra</singular>
+    <plural>Fibras</plural>
+  </name>
+
+  <name key="Cobweb">
+    <singular>Teia</singular>
+    <plural>Teias</plural>
+  </name>
+
+  <name key="Hair">
+    <singular>Pelo</singular>
+    <plural>Pelos</plural>
+  </name>
+
+  <name key="Crystal">
+    <singular>Cristal</singular>
+    <plural>Cristais</plural>
+  </name>
+
+  <name key="PlatinumCoin">
+    <singular>Moeda de platina</singular>
+    <plural>Moedas de platina</plural>
+  </name>
+
+  <name key="Yarn">
+    <singular>Novelo</singular>
+    <plural>Novelos</plural>
+  </name>
+
+  <name key="Cube">
+    <singular>Cubo</singular>
+    <plural>Cubos</plural>
+  </name>
+
+  <name key="Orb">
+    <singular>Orbe</singular>
+    <plural>Orbes</plural>
+  </name>
+
+  <name key="Spirit">
+    <singular>Espírito</singular>
+    <plural>Espíritos</plural>
+  </name>
+
+  <name key="Flask">
+    <singular>Frasco</singular>
+    <plural>Frascos</plural>
+  </name>
+
+  <name key="Beak">
+    <singular>Bico</singular>
+    <plural>Bicos</plural>
+  </name>
+
+  <name key="JewelCase">
+    <singular>Porta-joias</singular>
+    <plural>Porta-joias</plural>
+  </name>
+
+  <name key="Key">
+    <singular>Chave</singular>
+    <plural>Chaves</plural>
+  </name>
+
+  <name key="Medicine">
+    <singular>Remédio</singular>
+    <plural>Remédios</plural>
+  </name>
+
+  <name key="Antivenom">
+    <singular>Antídoto</singular>
+    <plural>Antídotos</plural>
+  </name>
+
+  <name key="BandAid">
+    <singular>Curativo</singular>
+    <plural>Curativos</plural>
+  </name>
+
+  <name key="Crutch">
+    <singular>Muleta</singular>
+    <plural>Muletas</plural>
+  </name>
+
+  <name key="Bandage">
+    <singular>Atadura</singular>
+    <plural>Ataduras</plural>
+  </name>
+
+  <name key="Salve">
+    <singular>Pomada</singular>
+    <plural>Pomadas</plural>
+  </name>
+
+  <name key="Leftovers">
+    <singular>Restos</singular>
+    <plural>Restos</plural>
+  </name>
+
+  <name key="Painting">
+    <singular>Pintura</singular>
+    <plural>Pinturas</plural>
+  </name>
+
+  <name key="MaterialIron">
+    <singular>Ferro</singular>
+    <item>@ de ferro</item>
+  </name>
+
+  <name key="MaterialWood">
+    <singular>Madeira</singular>
+    <item>@ de madeira</item>
+  </name>
+
+  <name key="MaterialGold">
+    <singular>Ouro</singular>
+    <item>@ de ouro</item>
+  </name>
+
+  <name key="MaterialIce">
+    <singular>Gelo</singular>
+    <item>@ de gelo</item>
+  </name>
+
+  <name key="MaterialLight">
+    <singular>Luz</singular>
+    <item>@ de luz</item>
+  </name>
+
+  <name key="MaterialGlass">
+    <singular>Vidro</singular>
+    <item>@ de vidro</item>
+  </name>
+
+  <name key="MaterialSatin">
+    <singular>Cetim</singular>
+    <item>@ de cetim</item>
+  </name>
+
+  <name key="MaterialSilk">
+    <singular>Seda</singular>
+    <item>@ de seda</item>
+  </name>
+
+  <name key="MaterialLinen">
+    <singular>Linho</singular>
+    <item>@ de linho</item>
+  </name>
+
+  <name key="MaterialCotton">
+    <singular>Algodão</singular>
+    <item>@ de algodão</item>
+  </name>
+
+  <name key="MaterialSilver">
+    <singular>Prata</singular>
+    <item>@ de prata</item>
+  </name>
+
+  <name key="MaterialCopper">
+    <singular>Cobre</singular>
+    <item>@ de cobre</item>
+  </name>
+
+  <name key="MaterialSandstone">
+    <singular>Arenito</singular>
+    <item>@ de arenito</item>
+  </name>
+
+  <name key="MaterialEmerald">
+    <singular>Esmeralda</singular>
+    <item>@ de esmeralda</item>
+  </name>
+
+  <name key="MaterialSapphire">
+    <singular>Safira</singular>
+    <item>@ de safira</item>
+  </name>
+
+  <name key="MaterialRuby">
+    <singular>Rubi</singular>
+    <item>@ de rubi</item>
+  </name>
+
+  <name key="MaterialDiamond">
+    <singular>Diamante</singular>
+    <item>@ de diamante</item>
+  </name>
+
+  <name key="MaterialObsidian">
+    <singular>Obsidiana</singular>
+    <item>@ de obsidiana</item>
+  </name>
+
+  <name key="MaterialSaurian">
+    <singular>Sáurio</singular>
+    <item>@ de sáurio</item>
+  </name>
+
+  <name key="MaterialParrot">
+    <singular>Papagaio</singular>
+    <item>@ de papagaio</item>
+  </name>
+
+  <name key="MaterialMammoth">
+    <singular>Mamute</singular>
+    <item>@ de mamute</item>
+  </name>
+
+  <name key="MaterialPlant">
+    <singular>Planta</singular>
+    <item>@ de planta</item>
+  </name>
+
+  <name key="MaterialBone">
+    <singular>Osso</singular>
+    <item>@ de osso</item>
+  </name>
+
+  <name key="MaterialFire">
+    <singular>Fogo</singular>
+    <item>@ de fogo</item>
+  </name>
+
+  <name key="MaterialUnholy">
+    <singular>Trevas</singular>
+    <item>@ das trevas</item>
+  </name>
+
+  <name key="MaterialIce">
+    <singular>Gelo</singular>
+    <item>@ de gelo</item>
+  </name>
+
+  <name key="MaterialWind">
+    <singular>Vento</singular>
+    <item>@ do vento</item>
+  </name>
+
+  <landscape key="Hills">
+    <normal>Colinas de @</normal>
+    <to>para as Colinas de @</to>
+    <in>nas Colinas de @</in>
+    <the>as Colinas de @</the>
+  </landscape>
+
+  <landscape key="Lands of">
+    <normal>Terras de @</normal>
+    <to>para as Terras de @</to>
+    <in>nas Terras de @</in>
+    <the>as Terras de @</the>
+  </landscape>
+
+  <landscape key="Plains">
+    <normal>Planícies de @</normal>
+    <to>para as Planícies de @</to>
+    <in>nas Planícies de @</in>
+    <the>as Planícies de @</the>
+  </landscape>
+
+  <landscape key="Forest">
+    <normal>Floresta de @</normal>
+    <to>para a Floresta de @</to>
+    <in>na Floresta de @</in>
+    <the>a Floresta de @</the>
+  </landscape>
+
+  <landscape key="Beach">
+    <normal>Praia de @</normal>
+  </landscape>
+
+  <landscape key="Lake">
+    <normal>Lago @</normal>
+  </landscape>
+
+  <landscape key="Canyon">
+    <normal>Cânion @</normal>
+  </landscape>
+
+  <landscape key="Rock">
+    <normal>Rocha de @</normal>
+  </landscape>
+
+  <landscape key="Crater">
+    <normal>Cratera de @</normal>
+  </landscape>
+
+  <landscape key="Ocean">
+    <normal>Oceano @</normal>
+  </landscape>
+
+  <landscape key="Village">
+    <normal>Vila de @</normal>
+  </landscape>
+
+  <landscape key="City">
+    <normal>Cidade de @</normal>
+  </landscape>
+
+  <landscape key="Trade Quarter">
+    <normal>Bairro do Comércio</normal>
+  </landscape>
+
+  <landscape key="Crafting Quarter">
+    <normal>Bairro dos Artesãos</normal>
+  </landscape>
+
+  <landscape key="Adventurer Quarter">
+    <normal>Bairro dos Aventureiros</normal>
+  </landscape>
+
+  <landscape key="Pet Quarter">
+    <normal>Bairro dos Mascotes</normal>
+  </landscape>
+
+  <landscape key="Castle">
+    <normal>Castelo de @</normal>
+  </landscape>
+
+  <landscape key="Portal">
+    <normal>Portal de @</normal>
+  </landscape>
+
+  <landscape key="Ruins">
+    <normal>Ruínas de @</normal>
+  </landscape>
+
+  <landscape key="Palace">
+    <normal>Palácio de @</normal>
+  </landscape>
+
+  <landscape key="Temple">
+    <normal>Templo de @</normal>
+  </landscape>
+
+  <landscape key="Catacombs">
+    <normal>Catacumbas de @</normal>
+  </landscape>
+
+  <landscape key="Mountains">
+    <normal>Montanhas de @</normal>
+  </landscape>
+
+  <name key="Village" tags="f">
+    <singular>Cidade de @</singular>
+    <dativ>Cidade de @</dativ>
+    <akkusativ>Cidade de @</akkusativ>
+  </name>
+
+  <name key="Trade Quarter" tags="m">
+    <singular>Bairro do Comércio</singular>
+  </name>
+
+  <name key="Crafting Quarter" tags="m">
+    <singular>Bairro dos Artesãos</singular>
+  </name>
+
+  <name key="Class Quarter" tags="m">
+    <singular>Bairro dos Aventureiros</singular>
+  </name>
+
+  <name key="Pet Quarter" tags="m">
+    <singular>Bairro dos Mascotes</singular>
+  </name>
+
+  <name key="Mountain" tags="fp">
+    <singular>Montanhas de @</singular>
+  </name>
+
+  <name key="Valley" tags="m">
+    <singular>Vale de @</singular>
+  </name>
+
+  <name key="Forest" tags="f">
+    <singular>Floresta de @</singular>
+  </name>
+
+  <name key="Lake" tags="m">
+    <singular>Lago @</singular>
+  </name>
+
+  <name key="Ruins" tags="fp">
+    <singular>Ruínas de @</singular>
+  </name>
+
+  <name key="Gravesite" tags="m">
+    <singular>Cemitério de @</singular>
+  </name>
+
+  <name key="Canyon" tags="m">
+    <singular>Cânion @</singular>
+  </name>
+
+  <name key="Rock" tags="f">
+    <singular>Rocha de @</singular>
+  </name>
+
+  <name key="Tree" tags="f">
+    <singular>Árvore de @</singular>
+  </name>
+
+  <name key="Peak" tags="m">
+    <singular>Pico de @</singular>
+  </name>
+
+  <name key="Island" tags="f">
+    <singular>Ilha de @</singular>
+  </name>
+
+  <name key="Crater" tags="f">
+    <singular>Cratera de @</singular>
+  </name>
+
+  <name key="Cave" tags="f">
+    <singular>Caverna de @</singular>
+  </name>
+
+  <name key="Portal" tags="m">
+    <singular>Portal de @</singular>
+  </name>
+
+  <name key="Castle" tags="m">
+    <singular>Castelo de @</singular>
+  </name>
+
+  <name key="Catacombs" tags="fp">
+    <singular>Catacumbas de @</singular>
+  </name>
+
+  <name key="Palace" tags="m">
+    <singular>Palácio de @</singular>
+  </name>
+
+  <name key="Temple" tags="m">
+    <singular>Templo de @</singular>
+  </name>
+
+  <name key="Pyramid" tags="f">
+    <singular>Pirâmide de @</singular>
+  </name>
+
+  <name key="item:shabby">
+    <m>@ surrado</m>
+    <f>@ surrada</f>
+    <n>@ surrado</n>
+    <p>@ surradas</p>
+  </name>
+
+  <name key="item:plain">
+    <m>@ simples</m>
+    <f>@ simples</f>
+    <n>@ simples</n>
+    <p>@ simples</p>
+  </name>
+
+  <name key="item:battered">
+    <m>@ amassado</m>
+    <f>@ amassada</f>
+    <n>@ amassado</n>
+    <p>@ amassadas</p>
+  </name>
+
+  <name key="item:artless">
+    <m>@ grosseiro</m>
+    <f>@ grosseira</f>
+    <n>@ grosseiro</n>
+    <p>@ grosseiras</p>
+  </name>
+
+  <name key="item:unwieldy">
+    <m>@ desajeitado</m>
+    <f>@ desajeitada</f>
+    <n>@ desajeitado</n>
+    <p>@ desajeitadas</p>
+  </name>
+
+  <name key="item:used">
+    <m>@ usado</m>
+    <f>@ usada</f>
+    <n>@ usado</n>
+    <p>@ usadas</p>
+  </name>
+
+  <name key="item:dusty">
+    <m>@ empoeirado</m>
+    <f>@ empoeirada</f>
+    <n>@ empoeirado</n>
+    <p>@ empoeiradas</p>
+  </name>
+
+  <name key="item:scratched">
+    <m>@ arranhado</m>
+    <f>@ arranhada</f>
+    <n>@ arranhado</n>
+    <p>@ arranhadas</p>
+  </name>
+
+  <name key="item:worn">
+    <m>@ gasto</m>
+    <f>@ gasta</f>
+    <n>@ gasto</n>
+    <p>@ gastas</p>
+  </name>
+
+  <name key="item:common">
+    <m>@ comum</m>
+    <f>@ comum</f>
+    <n>@ comum</n>
+    <p>@ comuns</p>
+  </name>
+
+  <name key="item:adjusted">
+    <m>@ ajustado</m>
+    <f>@ ajustada</f>
+    <n>@ ajustado</n>
+    <p>@ ajustadas</p>
+  </name>
+
+  <name key="item:balanced">
+    <m>@ equilibrado</m>
+    <f>@ equilibrada</f>
+    <n>@ equilibrado</n>
+    <p>@ equilibradas</p>
+  </name>
+
+  <name key="item:battletested">
+    <m>@ testado em batalha</m>
+    <f>@ testada em batalha</f>
+    <n>@ testado em batalha</n>
+    <p>@ testadas em batalha</p>
+  </name>
+
+  <name key="item:good">
+    <m>@ de qualidade</m>
+    <f>@ de qualidade</f>
+    <n>@ de qualidade</n>
+    <p>@ de qualidade</p>
+  </name>
+
+  <name key="item:handmade">
+    <m>@ artesanal</m>
+    <f>@ artesanal</f>
+    <n>@ artesanal</n>
+    <p>@ artesanais</p>
+  </name>
+
+  <name key="item:fair">
+    <m>@ decente</m>
+    <f>@ decente</f>
+    <n>@ decente</n>
+    <p>@ decentes</p>
+  </name>
+
+  <name key="item:neat">
+    <m>@ caprichado</m>
+    <f>@ caprichada</f>
+    <n>@ caprichado</n>
+    <p>@ caprichadas</p>
+  </name>
+
+  <name key="item:clean">
+    <m>@ limpo</m>
+    <f>@ limpa</f>
+    <n>@ limpo</n>
+    <p>@ limpas</p>
+  </name>
+
+  <name key="item:undamaged">
+    <m>@ intacto</m>
+    <f>@ intacta</f>
+    <n>@ intacto</n>
+    <p>@ intactas</p>
+  </name>
+
+  <name key="item:flawless">
+    <m>@ impecável</m>
+    <f>@ impecável</f>
+    <n>@ impecável</n>
+    <p>@ impecáveis</p>
+  </name>
+
+  <name key="item:exceptional">
+    <m>@ excepcional</m>
+    <f>@ excepcional</f>
+    <n>@ excepcional</n>
+    <p>@ excepcionais</p>
+  </name>
+
+  <name key="item:polished">
+    <m>@ polido</m>
+    <f>@ polida</f>
+    <n>@ polido</n>
+    <p>@ polidas</p>
+  </name>
+
+  <name key="item:extraordinary">
+    <m>@ extraordinário</m>
+    <f>@ extraordinária</f>
+    <n>@ extraordinário</n>
+    <p>@ extraordinárias</p>
+  </name>
+
+  <name key="item:exquisite">
+    <m>@ requintado</m>
+    <f>@ requintada</f>
+    <n>@ requintado</n>
+    <p>@ requintadas</p>
+  </name>
+
+  <name key="item:superb">
+    <m>@ soberbo</m>
+    <f>@ soberba</f>
+    <n>@ soberbo</n>
+    <p>@ soberbas</p>
+  </name>
+
+  <name key="item:unique">
+    <m>@ único</m>
+    <f>@ única</f>
+    <n>@ único</n>
+    <p>@ únicas</p>
+  </name>
+
+  <name key="item:handsome">
+    <m>@ elegante</m>
+    <f>@ elegante</f>
+    <n>@ elegante</n>
+    <p>@ elegantes</p>
+  </name>
+
+  <name key="item:grand">
+    <m>@ grandioso</m>
+    <f>@ grandiosa</f>
+    <n>@ grandioso</n>
+    <p>@ grandiosas</p>
+  </name>
+
+  <name key="item:magic">
+    <m>@ mágico</m>
+    <f>@ mágica</f>
+    <n>@ mágico</n>
+    <p>@ mágicas</p>
+  </name>
+
+  <name key="item:decorated">
+    <m>@ decorado</m>
+    <f>@ decorada</f>
+    <n>@ decorado</n>
+    <p>@ decoradas</p>
+  </name>
+
+  <name key="item:exceptional2">
+    <m>@ excepcional de #</m>
+    <f>@ excepcional de #</f>
+    <n>@ excepcional de #</n>
+    <p>@ excepcionais de #</p>
+  </name>
+
+  <name key="item:polished2">
+    <m>@ polido de #</m>
+    <f>@ polida de #</f>
+    <n>@ polido de #</n>
+    <p>@ polidas de #</p>
+  </name>
+
+  <name key="item:extraordinary2">
+    <m>@ extraordinário de #</m>
+    <f>@ extraordinária de #</f>
+    <n>@ extraordinário de #</n>
+    <p>@ extraordinárias de #</p>
+  </name>
+
+  <name key="item:exquisite2">
+    <m>@ requintado de #</m>
+    <f>@ requintada de #</f>
+    <n>@ requintado de #</n>
+    <p>@ requintadas de #</p>
+  </name>
+
+  <name key="item:superb2">
+    <m>@ soberbo de #</m>
+    <f>@ soberba de #</f>
+    <n>@ soberbo de #</n>
+    <p>@ soberbas de #</p>
+  </name>
+
+  <name key="item:unique2">
+    <m>@ único de #</m>
+    <f>@ única de #</f>
+    <n>@ único de #</n>
+    <p>@ únicas de #</p>
+  </name>
+
+  <name key="item:handsome2">
+    <m>@ elegante de #</m>
+    <f>@ elegante de #</f>
+    <n>@ elegante de #</n>
+    <p>@ elegantes de #</p>
+  </name>
+
+  <name key="item:grand2">
+    <m>@ grandioso de #</m>
+    <f>@ grandiosa de #</f>
+    <n>@ grandioso de #</n>
+    <p>@ grandiosas de #</p>
+  </name>
+
+  <name key="item:magic2">
+    <m>@ mágico de #</m>
+    <f>@ mágica de #</f>
+    <n>@ mágico de #</n>
+    <p>@ mágicas de #</p>
+  </name>
+
+  <name key="item:decorated2">
+    <m>@ decorado de #</m>
+    <f>@ decorada de #</f>
+    <n>@ decorado de #</n>
+    <p>@ decoradas de #</p>
+  </name>
+
+  <name key="item:brilliant">
+    <m>@ brilhante de #</m>
+    <f>@ brilhante de #</f>
+    <n>@ brilhante de #</n>
+    <p>@ brilhantes de #</p>
+  </name>
+
+  <name key="item:shining">
+    <m>@ reluzente de #</m>
+    <f>@ reluzente de #</f>
+    <n>@ reluzente de #</n>
+    <p>@ reluzentes de #</p>
+  </name>
+
+  <name key="item:magnificent">
+    <m>@ magnífico de #</m>
+    <f>@ magnífica de #</f>
+    <n>@ magnífico de #</n>
+    <p>@ magníficas de #</p>
+  </name>
+
+  <name key="item:sublime">
+    <m>@ sublime de #</m>
+    <f>@ sublime de #</f>
+    <n>@ sublime de #</n>
+    <p>@ sublimes de #</p>
+  </name>
+
+  <name key="item:pompous">
+    <m>@ pomposo de #</m>
+    <f>@ pomposa de #</f>
+    <n>@ pomposo de #</n>
+    <p>@ pomposas de #</p>
+  </name>
+
+  <name key="item:glorious">
+    <m>@ glorioso de #</m>
+    <f>@ gloriosa de #</f>
+    <n>@ glorioso de #</n>
+    <p>@ gloriosas de #</p>
+  </name>
+
+  <name key="item:splendid">
+    <m>@ esplêndido de #</m>
+    <f>@ esplêndida de #</f>
+    <n>@ esplêndido de #</n>
+    <p>@ esplêndidas de #</p>
+  </name>
+
+  <name key="item:famous">
+    <m>@ famoso de #</m>
+    <f>@ famosa de #</f>
+    <n>@ famoso de #</n>
+    <p>@ famosas de #</p>
+  </name>
+
+  <name key="item:legendary">
+    <m>@ lendário de #</m>
+    <f>@ lendária de #</f>
+    <n>@ lendário de #</n>
+    <p>@ lendárias de #</p>
+  </name>
+
+  <name key="item:fabulous">
+    <m>@ fabuloso de #</m>
+    <f>@ fabulosa de #</f>
+    <n>@ fabuloso de #</n>
+    <p>@ fabulosas de #</p>
+  </name>
+
+  <speech key="specialization:warrior:berserker">
+    [Berserker $stress]
+    %
+    Berserkers se lançam no meio da briga para derrotar os inimigos com golpes furiosos.
+    %
+    [Fúria do Berserker $stress]: sua velocidade de ataque aumenta a cada golpe.
+  </speech>
+
+  <speech key="specialization:warrior:guardian">
+    [Guardião $stress]
+    %
+    Guardiões aguentam os ataques mais fortes e as maiores multidões de inimigos. São ótimos para proteger os aliados.
+    %
+    [Resistência $stress]: sua vida aumenta em [25% $number].
+    %
+    [Barricada $stress]: seu bloqueio com escudo dura o dobro do normal. Além disso, você pode aparar dano com qualquer arma.
+  </speech>
+
+  <speech key="specialization:ranger:scout">
+    [Batedor $stress]
+    %
+    Batedores são combatentes à distância ágeis, que atacam os inimigos com golpes rápidos.
+    %
+    [Intuição $stress]: seus ataques têm chance de deixar o próximo ataque especial com carga instantânea.
+  </speech>
+
+  <speech key="specialization:ranger:sniper">
+    [Atirador de elite $stress]
+    %
+    Atiradores de elite se escondem para eliminar os inimigos com tiros certeiros.
+    %
+    [Série de acertos $stress]: sua velocidade de ataque aumenta a cada golpe.
+  </speech>
+
+  <speech key="specialization:mage:fire">
+    [Mago do fogo $stress]
+    %
+    Magos do fogo usam a força das chamas para queimar os inimigos com feitiços perigosos.
+    %
+    [Faísca $stress]: seus ataques têm chance de tornar o próximo ataque especial instantâneo e gratuito.
+  </speech>
+
+  <speech key="specialization:mage:water">
+    [Mago da água $stress]
+    %
+    Magos da água lançam poderosos feitiços de água para combater inimigos e curar aliados.
+    %
+    [Torrente $stress]: sua velocidade de ataque aumenta a cada golpe.
+  </speech>
+
+  <speech key="specialization:rogue:assassin">
+    [Assassino $stress]
+    %
+    Assassinos são especialistas em se esgueirar e atacar sem ser vistos.
+    %
+    [Caminho das sombras $stress]: cada ataque especial aumenta sua furtividade. [Furtividade $stress] aumenta o dano, a chance de crítico e regenera MP.
+  </speech>
+
+  <speech key="specialization:rogue:ninja">
+    [Ninja $stress]
+    %
+    Ninjas são lutadores corpo a corpo rápidos, especialistas em esquiva e contra-ataques.
+    %
+    [Contra-ataque $stress]: você se esquiva de todos os ataques enquanto executa um ataque especial.
+    %
+    [Evasão $stress]: sempre que se esquiva de um ataque, você ganha [25 MP $number] e seu próximo ataque especial será crítico.
+  </speech>
+
+  <speech key="skill:level">
+    % % [NV @level $number] %
+  </speech>
+
+  <speech key="skill:nextlevel">
+    % % [Próximo nível $stress] %
+  </speech>
+
+  <speech key="description:SkillPetTaming">
+    [Mestre dos mascotes $stress]
+    %
+    Seus mascotes ficam mais fortes.
+  </speech>
+
+  <speech key="details:SkillPetTaming">
+    A vida do seu mascote aumenta em [@health $number].
+  </speech>
+
+  <speech key="description:SkillPetRiding">
+    [Montaria $stress]
+    %
+    Permite montar em mascotes para viajar mais rápido.
+  </speech>
+
+  <speech key="details:SkillPetRiding">
+    Sua velocidade de montaria é de [@ridingspeed $number].
+  </speech>
+
+  <speech key="description:SkillClimbing">
+    [Escalada $stress]
+    %
+    Permite escalar paredes íngremes com mais eficiência.
+  </speech>
+
+  <speech key="details:SkillClimbing">
+    Você gasta [@climbingpower $number] menos fôlego ao escalar.
+  </speech>
+
+  <speech key="description:SkillHangGliding">
+    [Asa-delta $stress]
+    %
+    Permite usar asas-delta.
+  </speech>
+
+  <speech key="details:SkillHangGliding">
+    Sua velocidade de voo é de [@flyingspeed $number].
+  </speech>
+
+  <speech key="description:SkillSwimming">
+    [Natação $stress]
+    %
+    Permite nadar mais rápido.
+  </speech>
+
+  <speech key="details:SkillSwimming">
+    Sua velocidade de nado é de [@swimmingspeed $number].
+  </speech>
+
+  <speech key="description:SkillBoatDriving">
+    [Navegação $stress]
+    %
+    Permite usar barcos.
+  </speech>
+
+  <speech key="details:SkillBoatDriving">
+    Sua velocidade de barco é de [@boatspeed $number].
+  </speech>
+
+  <speech key="description:AbilitySmash">
+    [Esmagar $stress]
+    %
+    Você salta até o ponto escolhido e esmaga os inimigos próximos.
+  </speech>
+
+  <speech key="details:AbilitySmash">
+    O tempo de recarga é de [@smashcooldown $number] segundos.
+  </speech>
+
+  <speech key="description:AbilityCyclone">
+    [Ciclone $stress]
+    %
+    Você gira por [@cycloneduration $number] segundos e ataca todos os inimigos ao redor.
+  </speech>
+
+  <speech key="details:AbilityCyclone">
+    O tempo de recarga é de [@cyclonecooldown $number] segundos.
+  </speech>
+
+  <speech key="description:AbilityBulwark">
+    [Baluarte $stress]
+    %
+    Você reúne suas forças para ficar imune a atordoamentos e sofrer menos dano.
+    %
+    Pode ser usado mesmo quando você está atordoado.
+    %
+    Dura [@bulwarkduration $number] segundos.
+  </speech>
+
+  <speech key="details:AbilityBulwark">
+    O tempo de recarga é de [@bulwarkcooldown $number] segundos e você sofre [@bulwarkamount $number] menos dano.
+  </speech>
+
+  <speech key="description:AbilityWarFrenzy">
+    [Frenesi de guerra $stress]
+    %
+    Você entra em frenesi e carrega seus ataques especiais mais rápido.
+    %
+    Dura [@warfrenzyduration $number] segundos.
+  </speech>
+
+  <speech key="details:AbilityWarFrenzy">
+    O tempo de recarga é de [@warfrenzycooldown $number] segundos e você carrega ataques especiais [@warfrenzyamount $number] mais rápido.
+  </speech>
+
+  <speech key="description:AbilityRangerKick">
+    [Chute $stress]
+    %
+    Você empurra todos os inimigos próximos com um chute certeiro. Os inimigos podem ficar atordoados.
+  </speech>
+
+  <speech key="details:AbilityRangerKick">
+    O tempo de recarga é de [@rangerkickcooldown $number] segundos e o empurrão aumenta em [@rangerkickknockback $number].
+  </speech>
+
+  <speech key="description:AbilityRetreat">
+    [Recuar $stress]
+    %
+    Você salta para trás para se proteger.
+  </speech>
+
+  <speech key="details:AbilityRetreat">
+    O tempo de recarga é de [@retreatcooldown $number] segundos e a distância do salto aumenta em [@retreatdistance $number].
+  </speech>
+
+  <speech key="description:AbilityAim">
+    [Mirar $stress]
+    %
+    Você se deita e se camufla em furtividade. [Furtividade $stress] aumenta o dano, a chance de crítico e regenera MP.
+    %
+    É cancelado se você se mover.
+  </speech>
+
+  <speech key="details:AbilityAim">
+    O tempo de recarga é de [@aimcooldown $number] segundos e você entra em furtividade [@aimstealth $number] mais rápido.
+  </speech>
+
+  <speech key="description:AbilitySwiftness">
+    [Agilidade do batedor $stress]
+    %
+    Graças à sua agilidade, você se move e ataca mais rápido.
+    %
+    Dura [@swiftnessduration $number] segundos.
+  </speech>
+
+  <speech key="details:AbilitySwiftness">
+    Sua velocidade de movimento e de ataque aumenta em [@swiftnessamount $number]. O tempo de recarga é de [@swiftnesscooldown $number] segundos.
+  </speech>
+
+  <speech key="description:AbilityFireExplosion">
+    [Explosão de fogo $stress]
+    %
+    Você conjura uma explosão poderosa que queima os inimigos próximos e os arremessa para longe. Pode atordoar os inimigos.
+  </speech>
+
+  <speech key="details:AbilityFireExplosion">
+    O tempo de recarga é de [@fireexplosioncooldown $number] segundos e o arremesso aumenta em [@fireexplosionknockback $number].
+  </speech>
+
+  <speech key="description:AbilityManaShield">
+    [Escudo de mana $stress]
+    %
+    Um escudo mágico protege você e absorve dano por até [@manashieldduration $number] segundos.
+  </speech>
+
+  <speech key="details:AbilityManaShield">
+    O tempo de recarga é de [@manashieldcooldown $number] segundos e você absorve [@manashieldpower $number] mais dano.
+  </speech>
+
+  <speech key="description:AbilityTeleport">
+    [Teletransporte $stress]
+    %
+    Você se teletransporta para o local escolhido.
+  </speech>
+
+  <speech key="details:AbilityTeleport">
+    O tempo de recarga é de [@teleportcooldown $number] segundos.
+  </speech>
+
+  <speech key="description:AbilityHealingStream">
+    [Corrente de cura $stress]
+    %
+    Você lança uma corrente de água mágica que cura o aliado escolhido ou você mesmo.
+  </speech>
+
+  <speech key="details:AbilityHealingStream">
+    O custo de mana é de [@healingstreamcost $number] MP.
+  </speech>
+
+  <speech key="description:AbilityIntercept">
+    [Interceptar $stress]
+    %
+    Você avança rapidamente até o local escolhido e ataca os inimigos próximos com sua habilidade especial.
+  </speech>
+
+  <speech key="details:AbilityIntercept">
+    O tempo de recarga é de [@interceptcooldown $number] segundos.
+  </speech>
+
+  <speech key="description:AbilityShuriken">
+    [Chuva de shurikens $stress]
+    %
+    Você dá um mortal para trás para se proteger e lança vários shurikens nos inimigos.
+  </speech>
+
+  <speech key="details:AbilityShuriken">
+    O tempo de recarga é de [@shurikencooldown $number] segundos.
+  </speech>
+
+  <speech key="description:AbilityCamouflage">
+    [Camuflagem $stress]
+    %
+    Você se camufla dos inimigos e continua em furtividade mesmo em combate. [Furtividade $stress] aumenta o dano, a chance de crítico e a regeneração de MP.
+  </speech>
+
+  <speech key="details:AbilityCamouflage">
+    O tempo de recarga é de [@camouflagecooldown $number] segundos e a duração é de [@camouflageduration $number] segundos.
+  </speech>
+
+  <speech key="description:AbilitySneak">
+    [Esgueirar $stress]
+    %
+    Você se esconde nas sombras para se camuflar. [Furtividade $stress] aumenta o dano, a chance de crítico e a regeneração de MP.
+  </speech>
+
+  <speech key="details:AbilitySneak">
+    Sua velocidade ao se esgueirar aumenta em [@sneakspeed $number] e sua furtividade aumenta em [@sneakstealth $number].
+  </speech>
+
+  <speech key="materialitem">
+    @item de @material
+  </speech>
+
+  <speech key="explored">
+    Você já explorou { #scenery_m o | #scenery_f a | #scenery_mp os | #scenery_fp as } [@scenery_singular $zone]?
+    %
+    Olha, marquei o local no seu [mapa $stress]!
+  </speech>
+
+  <speech key="random:1">
+    Como vai?
+  </speech>
+
+  <speech key="random:2">
+    O tempo está ótimo!
+  </speech>
+
+  <speech key="random:3">
+    Adoro acampar.
+    %
+    No [Cube World $stress]!
+  </speech>
+
+  <speech key="random:4">
+    Você tem cara de aventureiro!
+  </speech>
+
+  <speech key="random:5">
+    Está procurando [@itemvendoritem_plural $item]? Visite a [Loja de Itens $stress]!
+  </speech>
+
+  <speech key="random:6">
+    Está procurando armas? Visite a [Loja de Armas $stress]!
+  </speech>
+
+  <speech key="random:7">
+    Encontrou [Restos $stress]? Visite o [Identificador $stress]!
+  </speech>
+
+  <speech key="random:8">
+    Gostei do seu estilo!
+  </speech>
+
+  <speech key="random:9">
+    Você tem uma aparência estranha!
+  </speech>
+
+  <speech key="random:10">
+    Eu conheço você?
+  </speech>
+
+  <speech key="random:11">
+    { #pet_m Meu | #pet_f Minha } [@pet_singular $creature] é uma graça!
+  </speech>
+
+  <speech key="random:12">
+    Tenho um [Mascote $stress] novo. { #pet_m É um | #pet_f É uma } [@pet_singular $creature]. Eu adoro!
+  </speech>
+
+  <speech key="random:13">
+    Gostei do seu nome.
+  </speech>
+
+  <speech key="random:14">
+    Nunca vi você por aqui. Você é aventureiro?
+  </speech>
+
+  <speech key="random:15">
+    Meu esporte favorito é [Asa-delta $stress].
+  </speech>
+
+  <speech key="random:16">
+    Minha escalada está em 285. Devo ser o melhor escalador do Cube World!
+  </speech>
+
+  <speech key="random:17">
+    Adoro velejar!
+  </speech>
+
+  <speech key="random:18">
+    Adoro a natureza!
+  </speech>
+
+  <speech key="random:19">
+    Eu adoraria ter { #pet_m um | #pet_f uma } [@pet_singular $creature] de estimação.
+  </speech>
+
+  <speech key="random:20">
+    Não gosto de caminhar. Prefiro cavalgar.
+  </speech>
+
+  <speech key="random:21">
+    [@monster_plural $creature] são muito fortes.
+  </speech>
+
+  <speech key="random:22">
+    Masmorras são lugares muito perigosos. Não esqueça de levar algumas poções.
+  </speech>
+
+  <speech key="random:23">
+    Eu tenho minha própria casa!
+  </speech>
+
+  <speech key="random:24">
+    Minha comida favorita é sopa de ginseng.
+  </speech>
+
+  <speech key="random:25">
+    Você vai poder usar bombas melhores quando ficar mais forte.
+  </speech>
+
+  <speech key="random:26">
+    Algumas rochas podem ser destruídas com bombas.
+    %
+    Você pode comprá-las na [Loja de Itens $stress]!
+  </speech>
+
+  <speech key="random:27">
+    Estou juntando dinheiro para comprar uma asa-delta.
+  </speech>
+
+  <speech key="random:28">
+    Estou juntando dinheiro para comprar um barco.
+  </speech>
+
+  <speech key="random:29">
+    Adoro viajar para cidades de outras terras.
+  </speech>
+
+  <speech key="random:30">
+    Adoro viajar de cidade em cidade.
+  </speech>
+
+  <speech key="petfood">
+    Sabe o que [@creature_plural $creature] gostam de comer? [@food_plural $item], é claro!
+  </speech>
+
+  <speech key="innkeeper">
+    Você pode descansar na nossa pousada entre [as seis da tarde $stress] e [as seis da manhã $stress].
+  </speech>
+
+  <speech key="description:monster">
+    { #creature_m Um | #creature_f Uma } [@creature_singular $creature] { #creature_m foi visto | #creature_f foi vista } { #scenery_m no | #scenery_f na | #scenery_mp nos | #scenery_fp nas } [@scenery_singular $zone]!
+    %
+    Você precisa derrotar essa criatura!
+  </speech>
+
+  <speech key="objective:monster">
+    Derrote { #creature_m o | #creature_f a } [@creature_singular $creature] { #scenery_m no | #scenery_f na | #scenery_mp nos | #scenery_fp nas } [@scenery_singular $zone].
+  </speech>
+
+  <speech key="description:rareboss">
+    { #scenery_m No | #scenery_f Na | #scenery_mp Nos | #scenery_fp Nas } [@scenery_singular $zone], { #creature_m um | #creature_f uma } [@creature_singular $creature] { #creature_m chamado | #creature_f chamada } [@name $name] está causando confusão.
+    %
+    Você precisa enfrentar { #creature_m esse inimigo | #creature_f essa inimiga }! Mas cuidado: { #creature_m ele | #creature_f ela } é muito mais forte que [@creature_plural $creature] comuns.
+  </speech>
+
+  <speech key="objective:rareboss">
+    Derrote [@name $name], { #creature_m o | #creature_f a } [@creature_singular $creature], { #scenery_m no | #scenery_f na | #scenery_mp nos | #scenery_fp nas } [@scenery_singular $zone].
+  </speech>
+
+  <speech key="description:villagerareboss">
+    { #creature_m Um | #creature_f Uma } [@creature_singular $creature] fora do comum está atacando os moradores de [@scenery_singular $zone]!
+    %
+    Você precisa expulsar { #creature_m esse inimigo | #creature_f essa inimiga }! Parece que se chama [@name $name].
+  </speech>
+
+  <speech key="objective:villagerareboss">
+    Derrote [@name $name], { #creature_m o | #creature_f a } [@creature_singular $creature], { #scenery_m no | #scenery_f na | #scenery_mp nos | #scenery_fp nas } [@scenery_singular $zone].
+  </speech>
+
+  <speech key="description:villagemonster">
+    { #creature_m Um | #creature_f Uma } [@creature_singular $creature] está atacando a cidade! Os moradores precisam de você!
+    %
+    Você precisa derrotar { #creature_m o | #creature_f a } [@creature_singular $creature]!
+  </speech>
+
+  <speech key="objective:villagemonster">
+    Derrote { #creature_m o | #creature_f a } [@creature_singular $creature] { #scenery_m no | #scenery_f na | #scenery_mp nos | #scenery_fp nas } [@scenery_singular $zone].
+  </speech>
+
+  <speech key="description:invasion">
+    Bandos de [@creature_plural $creature] estão aterrorizando a região inteira! Você precisa fazer alguma coisa.
+    %
+    Derrote o máximo de [@creature_plural $creature] que puder!
+  </speech>
+
+  <speech key="objective:invasion">
+    Derrote { #creature_m os | #creature_f as } [@creature_plural $creature] nas [Terras de @land $zone].
+  </speech>
+
+  <speech key="description:caveinvasion">
+    Ultimamente têm aparecido [@creature_plural $creature] em [cavernas $zone] por toda parte.
+    %
+    São um perigo para qualquer aventureiro!
+    %
+    Encontre { #creature_m os | #creature_f as } [@creature_plural $creature] nas [cavernas $zone] e lute contra { #creature_m eles | #creature_f elas }!
+  </speech>
+
+  <speech key="objective:caveinvasion">
+    Encontre { #creature_m os | #creature_f as } [@creature_plural $creature] nas [cavernas $zone] e lute contra { #creature_m eles | #creature_f elas }.
+  </speech>
+
+  <speech key="description:riverinvasion">
+    Há cada vez mais relatos de ataques de [@creature_plural $creature]!
+    %
+    Parece que { #creature_m eles | #creature_f elas } aparecem principalmente perto de [rios $zone].
+    %
+    Procure nos [rios $zone] de toda a região e enfrente { #creature_m os | #creature_f as } [@creature_plural $creature]!
+  </speech>
+
+  <speech key="objective:riverinvasion">
+    Procure nos [rios $zone] de toda a região e enfrente { #creature_m os | #creature_f as } [@creature_plural $creature].
+  </speech>
+
+  <speech key="description:dungeon">
+    { #zone_m No | #zone_f Na | #zone_mp Nos | #zone_fp Nas } [@zone_singular $zone] parece ter se instalado um novo [soberano $creature].
+    %
+    Ele é muito poderoso e muito perigoso!
+    %
+    Você precisa invadir { #zone_m o | #zone_f a | #zone_mp os | #zone_fp as } [@zone_singular $zone] e derrotar o [soberano $creature].
+  </speech>
+
+  <speech key="objective:dungeon">
+    Derrote o soberano { #scenery_m no | #scenery_f na | #scenery_mp nos | #scenery_fp nas } [@scenery_singular $zone].
+  </speech>
+
+  <speech key="description:sceneryinvasion">
+    [@creature_plural $creature] { #creature_m foram vistos | #creature_f foram vistas } { #scenery_m no | #scenery_f na | #scenery_mp nos | #scenery_fp nas } [@scenery_singular $zone]! Precisamos expulsar { #creature_m eles | #creature_f elas }!
+    %
+    Derrote o máximo de [@creature_plural $creature] que puder!
+  </speech>
+
+  <speech key="objective:sceneryinvasion">
+    Derrote { #creature_m os | #creature_f as } [@creature_plural $creature] { #scenery_m no | #scenery_f na | #scenery_mp nos | #scenery_fp nas } [@scenery_singular $zone]
+  </speech>
+
+  <speech key="description:villageinvasion">
+    [@creature_plural $creature] invadiram a cidade! Estão atacando tudo e todos!
+    %
+    Precisamos expulsar os invasores! Derrote o máximo de [@creature_plural $creature] que puder!
+  </speech>
+
+  <speech key="objective:villageinvasion">
+    Derrote { #creature_m os | #creature_f as } [@creature_plural $creature] { #scenery_m no | #scenery_f na | #scenery_mp nos | #scenery_fp nas } [@scenery_singular $zone].
+  </speech>
+
+  <speech key="description:gang">
+    Um [bando de @creature_plural $creature] está causando problemas { #scenery_m no | #scenery_f na | #scenery_mp nos | #scenery_fp nas } [@scenery_singular $zone].
+    %
+    Eles já atacaram e roubaram vários moradores!
+    %
+    Vá lá e mostre quem manda!
+  </speech>
+
+  <speech key="objective:gang">
+    Derrote o [bando de @creature_plural $creature] { #scenery_m no | #scenery_f na | #scenery_mp nos | #scenery_fp nas } [@scenery_singular $zone].
+  </speech>
+
+  <speech key="description:gangboss">
+    Um grupo de [@creature_plural bandidos $creature] está aterrorizando a região!
+    %
+    Parece que eles andam { #scenery_m no | #scenery_f na | #scenery_mp nos | #scenery_fp nas } [@scenery_singular $zone].
+    %
+    Você precisa derrotar o líder do grupo, [@name $name]!
+  </speech>
+
+  <speech key="objective:gangboss">
+    Derrote [@name $name], líder dos [@creature_plural bandidos $creature], { #scenery_m no | #scenery_f na | #scenery_mp nos | #scenery_fp nas } [@scenery_singular $zone].
+  </speech>
+
+  <speech key="objective:kill:creatures">
+    Derrote { #creature_m os | #creature_f as } @creature_plural.
+  </speech>
+
+  <speech key="objective:killsome">
+    Derrote { #creature_m os | #creature_f as } @creature_plural (@num/@amount)
+  </speech>
+
+  <speech key="experience">
+    Você cumpriu todas as tarefas muito bem! Mas ainda precisa de mais prática.
+    %
+    Vamos conversar de novo quando você tiver [mais experiência $stress]!
+  </speech>
+
+  <speech key="mission:giveup">
+    Quer desistir da sua missão atual?
+  </speech>
+
+  <speech key="level">
+    Não tenho mais nada para te ensinar.
+    %
+    Viaje para uma [região de NV @level $zone] e procure um mestre por lá!
+  </speech>
+
+  <speech key="title:mage:1.1">
+    Audiência com o mestre
+  </speech>
+
+  <speech key="objective:mage:master">
+    Fale com o [Mestre Mago $creature] no [Bairro dos Aventureiros $zone].
+  </speech>
+
+  <speech key="title:mage:1.2">
+    Uma arma mágica
+  </speech>
+
+  <speech key="objective:gather">
+    Colete [@item_plural $item] (@num/@amount)
+  </speech>
+
+  <speech key="objective:craft">
+    Fabrique [@item_singular $item] (@num/@amount)
+  </speech>
+
+  <speech key="speech:mage:1.2.1">
+    Então você quer se tornar mago? Bem, você parece ter talento!
+    %
+    Mas antes de começarmos o treinamento, você precisa de um [Cajado $item]!
+    %
+    Todo aprendiz de magia precisa fabricar o próprio [Cajado $item].
+    %
+    Seu primeiro [Cajado $item] será feito de [Madeira $item]! Há [Arbustos $creature] crescendo por toda a região.
+    %
+    Corte alguns deles e traga um pouco de [Madeira $item]!
+  </speech>
+
+  <speech key="speech:mage:1.2.2">
+    Ah, muito bem! Agora só falta fabricar seu [Cajado $item].
+    %
+    Procure a [Bancada $object] no [Bairro dos Artesãos $zone] e faça um [Cajado $item]!
+  </speech>
+
+  <speech key="title:mage:1.3">
+    A prática leva à perfeição
+  </speech>
+
+  <speech key="speech:mage:1.3">
+    Vejo que você terminou seu [Cajado $item]!
+    %
+    Agora vou te ensinar o [Choque de Fogo $stress].
+    %
+    Equipe seu cajado e teste o [Choque de Fogo $stress] em um [Boneco de treino $creature]!
+  </speech>
+
+  <speech key="objective:mage:1.3">
+    Pratique [Choque de Fogo $stress] (@num/@amount)
+  </speech>
+
+  <speech key="title:mage:1.4">
+    Um assunto gosmento
+  </speech>
+
+  <speech key="objective:mage:1.4">
+    [Gosmas $creature] derrotadas (@num/@amount)
+  </speech>
+
+  <speech key="speech:mage:1.4">
+    Parece que você tem mesmo talento! Chegou a hora de enfrentar [monstros $creature] de verdade.
+    %
+    Derrote algumas [Gosmas $creature] para treinar suas habilidades de combate.
+    %
+    Normalmente você encontra [Gosmas $creature] em [cavernas $zone]!
+  </speech>
+
+  <speech key="title:warrior:1.1">
+    Audiência com o mestre
+  </speech>
+
+  <speech key="objective:warrior:master">
+    Fale com o [Mestre Guerreiro $creature] no [Bairro dos Aventureiros $zone].
+  </speech>
+
+  <speech key="title:warrior:1.2">
+    A arma de um guerreiro
+  </speech>
+
+  <speech key="speech:warrior:1.2.1">
+    Então você quer se tornar [Guerreiro $stress]? Tudo bem, eu vou te treinar.
+    %
+    Mas antes de começarmos o treinamento, você precisa de uma arma!
+    %
+    Sua primeira arma será uma [Maça de guerra $item]! E você mesmo precisa fabricá-la.
+    %
+    Sua [Maça de guerra $item] será feita de [Madeira $item]! Há [Arbustos $creature] crescendo por toda a região.
+    %
+    Corte alguns deles e traga um pouco de [Madeira $item]!
+  </speech>
+
+  <speech key="speech:warrior:1.2.2">
+    Bom trabalho! Agora só falta fabricar sua [Maça de guerra $item].
+    %
+    Procure a [Bancada $object] no [Bairro dos Artesãos $zone] e faça uma [Maça de guerra $item]!
+  </speech>
+
+  <speech key="title:warrior:1.3">
+    A prática leva à perfeição
+  </speech>
+
+  <speech key="speech:warrior:1.3">
+    Vejo que você terminou sua [Maça de guerra $item]!
+    %
+    Agora vou te ensinar o [Golpe Esmagador $stress].
+    %
+    Equipe sua [Maça de guerra $item] e teste o [Golpe Esmagador $stress] em um [Boneco de treino $creature]!
+  </speech>
+
+  <speech key="objective:warrior:1.3">
+    Pratique [Golpe Esmagador $stress] (@num/@amount)
+  </speech>
+
+  <speech key="title:warrior:1.4">
+    Um assunto gosmento
+  </speech>
+
+  <speech key="objective:warrior:1.4">
+    [Gosmas $creature] derrotadas (@num/@amount)
+  </speech>
+
+  <speech key="speech:warrior:1.4">
+    Sim, você tem mesmo talento para [Guerreiro $stress]. Chegou a hora de enfrentar [monstros $creature] de verdade.
+    %
+    Derrote algumas [Gosmas $creature] para treinar suas habilidades de combate.
+    %
+    Normalmente você encontra [Gosmas $creature] em [cavernas $zone]!
+  </speech>
+
+  <speech key="speech:warrior:2.1">
+    O treinamento continua!
+  </speech>
+
+  <speech key="title:defeatfirstcreature">
+    Derrote { #creature_m um | #creature_f uma } [@creature_singular $creature] !
+  </speech>
+
+  <speech key="objective:defeatfirst">
+    [@creature_singular $creature] { #creature_m derrotado | #creature_f derrotada } (@num/@amount)
+  </speech>
+
+  <speech key="title:defeatcreatures">
+    Derrote @num [@creature_plural $creature] !
+  </speech>
+
+  <speech key="objective:defeatcreatures">
+    [@creature_plural $creature] { #creature_m derrotados | #creature_f derrotadas } (@num/@amount)
+  </speech>
+
+</root>

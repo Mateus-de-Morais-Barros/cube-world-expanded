@@ -1,0 +1,34 @@
+CUBE WORLD EXPANDED
+===================
+
+Melhorias para o Cube World alpha. O jogo original não é alterado: o instalador cria
+uma cópia modificada numa pasta nova.
+
+INSTALAR
+1. Dê dois cliques em cwe-install.exe.
+2. Informe a pasta do Cube World original (a que tem o Cube.exe).
+3. Confirme a pasta da versão modificada (padrão: "Cube World Expanded" ao lado da original).
+4. Abra o jogo pelo atalho "Cube World Expanded" na área de trabalho.
+
+NO JOGO
+  F9   abre e fecha o menu do Cube World Expanded
+  F12  tira uma captura de tela (pasta Screenshots)
+
+  Dica: no menu de opções do próprio jogo, use a mesma resolução do seu monitor.
+
+PASTAS NA VERSÃO MODIFICADA
+  cwe.ini           configurações (também pelo menu F9)
+  cwe\cwe.log       registro do que o Cube World Expanded fez (útil se algo der errado)
+  cwe\backups       cópias automáticas dos seus saves
+  cwe\crashes       arquivos de diagnóstico se o jogo travar
+  Screenshots       capturas de tela
+
+RESTAURAR UM SAVE
+  Feche o jogo, abra cwe\backups, escolha a pasta pela data e copie characters.db e
+  worlds.db (e os demais arquivos) para a pasta Save.
+
+DESINSTALAR
+  Apague a pasta "Cube World Expanded". O jogo original continua intacto.
+
+OPÇÕES DO INSTALADOR
+  cwe-install.exe --help

@@ -1,0 +1,28 @@
+# Saídas de compilação
+build/
+build-*/
+dist/
+out/
+*.obj
+*.o
+*.ilk
+*.pdb
+
+# Arquivos do jogo: nunca vão para o repositório
+*.db
+*.plx
+Cube.exe
+Server.exe
+db.dat
+resource*.dat
+extraido/
+extract/
+dict_en.xml
+dict_de.xml
+
+# Ferramentas
+__pycache__/
+*.pyc
+.vs/
+.vscode/
+*.user
