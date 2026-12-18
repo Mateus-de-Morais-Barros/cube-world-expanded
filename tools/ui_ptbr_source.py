@@ -96,6 +96,13 @@ UI = [
     ("[R] Use Customization Bench", "[R] Usar bancada de personalização"), ("[R] Examine", "[R] Examinar"),
 ]
 
+# Textos de 8 bits (não UTF-16) do exe: só letras sem acento ou Latin-1.
+ANSI = [
+    ("Male", "Masculino"),
+    ("Female", "Feminino"),
+]
+
+
 def esc(s):
     return s.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
 
@@ -118,4 +125,7 @@ if __name__ == "__main__":
             assert en not in seen, en
             seen.add(en)
             f.write('"%s" = "%s"\n' % (esc(en), esc(pt)))
-    print("ok:", len(UI), "textos ->", os.path.normpath(out))
+        f.write("\n# Textos de 8 bits\n")
+        for en, pt in ANSI:
+            f.write('ansi "%s" = "%s"\n' % (esc(en), esc(pt)))
+    print("ok:", len(UI) + len(ANSI), "textos ->", os.path.normpath(out))

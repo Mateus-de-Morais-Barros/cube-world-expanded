@@ -19,7 +19,7 @@ def parse_ui(path):
     unesc = lambda s: re.sub(r'\\(.)', lambda m: {'n': '\n', 't': '\t'}.get(m.group(1), m.group(1)), s)
     for line in open(path, encoding='utf-8-sig'):
         line = line.strip()
-        if not line or line.startswith('#'):
+        if not line or line.startswith('#') or line.startswith('ansi '):
             continue
         parts = tok.findall(line)
         if len(parts) == 2:

@@ -13,6 +13,8 @@ versão modificada numa pasta nova e a original fica intacta.
 | VSync, limite de FPS extra, antisserrilhado (MSAA) e filtro anisotrópico | Menu F9 → Vídeo |
 | Distância de visão além dos 100% do menu do jogo (experimental) | Menu F9 → Vídeo |
 | FPS máximo do jogo acima de 111 (monitores 144 Hz+) | Menu F9 → Vídeo |
+| Painel do CWE abre sozinho ao lado das Opções do jogo | Opções do jogo (ou F9 em qualquer tela) |
+| Botão ALEATÓRIO na criação de personagem | Criar personagem |
 | Contador de FPS com gráfico de tempo de quadro | Menu F9 → Vídeo / Info |
 | Capturas de tela em PNG | F12 → pasta `Screenshots` |
 | Backup automático dos saves (ao abrir e a cada 10 min) | Menu F9 → Saves |

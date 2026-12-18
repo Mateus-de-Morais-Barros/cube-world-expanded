@@ -48,7 +48,7 @@ struct Config {
     float uiScale = 1.0f;
     bool optionsPanel = true;    // our panel opens beside the game's options screen
     bool randomizeButton = true; // "Aleatório" button on the character creation screen
-    float randomButtonX = 0.06f, randomButtonY = 0.86f;  // position, fraction of the screen
+    float randomButtonX = 0.011f, randomButtonY = 0.5f;  // left edge / vertical centre, fraction of the screen
 
     // [Screenshots]
     int  screenshotKey = VK_F12;
@@ -107,6 +107,7 @@ bool GameOptionsVisible();
 bool CharacterCreationVisible();
 void RandomizeCharacter();
 bool OverlayWantsMouse();
+void OverlayEmbeddedDraw();
 
 // window.cpp
 HWND GameWindow();

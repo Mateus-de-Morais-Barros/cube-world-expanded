@@ -37,12 +37,14 @@ static ULONG_PTR Addr(ULONG_PTR va) { return va + g_delta; }
 static void __attribute__((thiscall)) Hook_OptionsDraw(void* self) {
     g_optionsFrame = g_frame;
     o_OptionsDraw(self);
+    OverlayEmbeddedDraw();  // our panel, before the game draws its mouse cursor
 }
 
 static void __attribute__((thiscall)) Hook_CharStyleDraw(void* self) {
     g_charFrame = g_frame;
     g_charWidget = self;
     o_CharStyleDraw(self);
+    OverlayEmbeddedDraw();
 }
 
 static bool PatchSlot(ULONG_PTR vtable, int slot, void* fn, void** orig) {

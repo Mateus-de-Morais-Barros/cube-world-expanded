@@ -66,6 +66,37 @@ dos padrões fica em `0x4CE660`; a estrutura:
 O CWE reescreve `renderDistance` e `minTimeStep` antes do jogo ler o arquivo quando
 `RenderDistance`/`GameMaxFPS` estão definidos no `cwe.ini` (`loader/src/gameoptions.cpp`).
 
+## Telas da interface (plasma::Widget)
+
+Vtables achadas pelo RTTI. O slot 1 é a função que desenha a tela a cada quadro; o slot 0 é
+o destrutor; o slot 10 reposiciona os filhos (layout).
+
+| Classe | Vtable | Uso no CWE |
+|---|---|---|
+| plasma::Widget | `0x71E724` | base (43 slots) |
+| cube::OptionsWidget | `0x70330C` | painel do CWE ao lado das opções |
+| cube::CharacterStyleWidget | `0x6FD0E4` | botão Aleatório |
+| cube::StartMenuWidget | `0x71A124` | — |
+| cube::CharacterPreviewWidget | `0x6FCEDC` | — |
+| cube::GameController | `0x6FFDC8` | — |
+
+`cube::CharacterStyleWidget` (painel esquerdo da criação de personagem):
+
+| Offset | Campo | Valores |
+|---|---|---|
+| +0x160 | objeto do jogo (áudio em +0x140) | |
+| +0x18C | raça | 0..7 (humano, elfo, anão, orc, goblin, lagarto, morto-vivo, homem-sapo) |
+| +0x190 | classe | 0..3 |
+| +0x194 | gênero | 0/1 |
+| +0x198 | rosto | o limite depende da raça e do gênero |
+| +0x19C | cabelo | idem |
+| +0x1A0..0x1A2 | cor do cabelo (RGB) | +0x1A3..0x1A5 = cor sob o seletor |
+
+Funções: `0x42C080` (thiscall, 1 arg 0) aplica os valores e refaz o boneco, voltando rosto e
+cabelo um passo quando passam do limite; setas: raça `0x42BA60/0x42BAB0`, classe
+`0x42B810/0x42B860`, gênero `0x42B990`, rosto `0x42B910/0x42B950`, cabelo `0x42B9E0/0x42BA20`,
+cor `0x42B8B0`. "Male"/"Female" são textos de 8 bits em `0x6FD248/0x6FD240`.
+
 ## Próximos alvos
 
 - Onde `renderDistance` vira número de zonas carregadas (limite seguro acima de 100%).

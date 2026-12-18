@@ -391,22 +391,29 @@ static void DrawSidePanel() {
 static void DrawRandomButton() {
     ImGuiIO& io = ImGui::GetIO();
     const Config& c = Cfg();
-    ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x * c.randomButtonX, io.DisplaySize.y * c.randomButtonY), ImGuiCond_Always);
+    // Same width as the game's character panel (bottom-left, about 15.5% of the screen width),
+    // on the left edge, vertically centred on the screen.
+    float W = io.DisplaySize.x, H = io.DisplaySize.y;
+    ImVec2 size(W * 0.155f, H * 0.05f);
+    ImGui::SetNextWindowPos(ImVec2(W * c.randomButtonX, H * c.randomButtonY - size.y * 0.5f), ImGuiCond_Always);
     ImGui::SetNextWindowBgAlpha(0.0f);
     ImGuiWindowFlags f = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings |
                          ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoMove;
     PushGameStyle();
-    ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 2.0f);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
+    ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 3.0f);
     ImGui::PushStyleColor(ImGuiCol_Border, ImVec4(1, 1, 1, 1));
+    ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.02f, 0.05f, 0.22f, 0.86f));  // same blue as the game's panels
     if (ImGui::Begin("##cwerandom", nullptr, f)) {
         if (g_fontBold) ImGui::PushFont(g_fontBold);
-        if (ImGui::Button("ALEATÓRIO", ImVec2(170 * c.uiScale, 44 * c.uiScale))) RandomizeCharacter();
+        if (ImGui::Button("ALEATÓRIO", size)) RandomizeCharacter();
         if (g_fontBold) ImGui::PopFont();
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("Sorteia raça, classe, gênero, rosto, cabelo e cor do cabelo");
     }
     ImGui::End();
-    ImGui::PopStyleColor();
-    ImGui::PopStyleVar();
+    ImGui::PopStyleColor(2);
+    ImGui::PopStyleVar(3);
     PopGameStyle();
 }
 
@@ -460,28 +467,12 @@ static void DevCommands(IDirect3DDevice9* dev) {
     }
 }
 
-void OverlayOnPresent(IDirect3DDevice9* dev) {
-    UiNewFrame();
-    if (!g_ready || !g_dx9Ready || dev != g_dev) return;
+static bool g_embeddedDone = false;  // overlay already drawn inside the game's UI this frame
 
-    HWND fg = GetForegroundWindow();
-    bool focused = fg == g_hwnd || (g_hwnd && GetAncestor(fg, GA_ROOT) == g_hwnd);
-    if (focused) {
-        if (KeyPressed(Cfg().menuKey)) SetMenu(!g_menu);
-        if (KeyPressed(Cfg().screenshotKey)) TakeScreenshot(dev);  // before drawing the overlay
-    }
-    if (Cfg().devCommands) DevCommands(dev);
-
-    bool showStatus = g_status[0] && NowSec() <= g_statusUntil;
-    bool panel = !g_menu && PanelVisible();
-    bool randomButton = !g_menu && RandomButtonVisible();
-    if (g_panelWasVisible && !panel && g_dirty) { ConfigSave(); g_dirty = false; }  // game options closed
-    g_panelWasVisible = panel;
-    if (!g_menu && !Cfg().showFps && !showStatus && !panel && !randomButton) {
-        if (g_shotAfterOverlay) { g_shotAfterOverlay = false; TakeScreenshot(dev); }
-        return;
-    }
-
+// Builds the ImGui frame and draws it. Inside the game's own UI pass (insideGameUi) the game
+// is already in BeginScene on its render target, and its mouse cursor is drawn afterwards,
+// so the cursor stays on top of our panel.
+static void BuildAndRender(IDirect3DDevice9* dev, bool insideGameUi, bool panel, bool randomButton) {
     ImGui_ImplDX9_NewFrame();
     ImGui_ImplWin32_NewFrame();
     ImGuiIO& io = ImGui::GetIO();
@@ -504,6 +495,10 @@ void OverlayOnPresent(IDirect3DDevice9* dev) {
     ImGui::EndFrame();
     ImGui::Render();
 
+    if (insideGameUi) {
+        ImGui_ImplDX9_RenderDrawData(ImGui::GetDrawData());
+        return;
+    }
     IDirect3DSurface9* backBuffer = nullptr;
     IDirect3DSurface9* oldTarget = nullptr;
     dev->GetRenderTarget(0, &oldTarget);
@@ -514,6 +509,40 @@ void OverlayOnPresent(IDirect3DDevice9* dev) {
     }
     if (oldTarget) { dev->SetRenderTarget(0, oldTarget); oldTarget->Release(); }
     if (backBuffer) backBuffer->Release();
+}
+
+// Called by ui_hooks.cpp right after the game draws its options / character screen.
+void OverlayEmbeddedDraw() {
+    if (!g_ready || !g_dx9Ready || g_menu || g_embeddedDone) return;
+    bool panel = PanelVisible(), randomButton = RandomButtonVisible();
+    if (!panel && !randomButton) return;
+    BuildAndRender(g_dev, true, panel, randomButton);
+    g_embeddedDone = true;
+}
+
+void OverlayOnPresent(IDirect3DDevice9* dev) {
+    UiNewFrame();
+    if (!g_ready || !g_dx9Ready || dev != g_dev) { g_embeddedDone = false; return; }
+
+    HWND fg = GetForegroundWindow();
+    bool focused = fg == g_hwnd || (g_hwnd && GetAncestor(fg, GA_ROOT) == g_hwnd);
+    if (focused) {
+        if (KeyPressed(Cfg().menuKey)) SetMenu(!g_menu);
+        if (KeyPressed(Cfg().screenshotKey)) TakeScreenshot(dev);  // before drawing the overlay
+    }
+    if (Cfg().devCommands) DevCommands(dev);
+
+    bool showStatus = g_status[0] && NowSec() <= g_statusUntil;
+    bool panel = !g_menu && PanelVisible();
+    bool randomButton = !g_menu && RandomButtonVisible();
+    if (g_panelWasVisible && !panel && g_dirty) { ConfigSave(); g_dirty = false; }  // game options closed
+    g_panelWasVisible = panel;
+
+    if (g_embeddedDone) {
+        g_embeddedDone = false;  // already drawn inside the game's UI this frame
+    } else if (g_menu || Cfg().showFps || showStatus || panel || randomButton) {
+        BuildAndRender(dev, false, panel, randomButton);
+    }
     if (g_shotAfterOverlay) { g_shotAfterOverlay = false; TakeScreenshot(dev); }
 }
 

@@ -174,3 +174,7 @@
 "[R] Use Workbench" = "[R] Usar bancada"
 "[R] Use Customization Bench" = "[R] Usar bancada de personalização"
 "[R] Examine" = "[R] Examinar"
+
+# Textos de 8 bits
+ansi "Male" = "Masculino"
+ansi "Female" = "Feminino"
