@@ -50,6 +50,7 @@ struct Config {
     int  fpsCorner = 1;          // 0 = top-left, 1 = top-right, 2 = bottom-left, 3 = bottom-right
     float uiScale = 1.0f;
     bool optionsPanel = true;    // our panel opens beside the game's options screen
+    bool cubeColors = true;       // cubes added to weapons take the colours of the weapon
     bool titleBackground = true;  // cwe\background.jpg behind the start screens
     bool randomizeButton = true; // "Aleatório" button on the character creation screen
     float randomButtonX = 0.011f, randomButtonY = 0.5f;  // left edge / vertical centre, fraction of the screen
@@ -182,6 +183,7 @@ int TravelCost(double x, double y);  // copper
 int PlayerCoins();
 struct City { std::string name; double x, y, radius; };
 std::vector<City> VisitedCities();  // cities the player has been to, near the player or the map's centre
+bool BeenThere(double x, double y);  // the bright part of the map
 bool TravelTo(double x, double y);
 void InstallMapHooks();
 bool BigMapVisible();
@@ -310,6 +312,14 @@ void InstallStrategy();
 
 // background.cpp
 void InstallBackground();
+
+// trainer.cpp
+void InstallCubes();               // cubes.cpp
+void InstallTrainer();
+void SelectorKeys(unsigned char* keys);  // movement.cpp: potions while walking
+void TrainerUpdate();
+void TrainerDraw();
+bool TrainerVisible();
 void CloseMenu();                  // overlay.cpp: closes the F9 panel
 bool CameraFocal(float* xy);  // cutaway.cpp: scale of the projection of the last frame
 

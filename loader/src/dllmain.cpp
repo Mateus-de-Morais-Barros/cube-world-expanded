@@ -143,6 +143,8 @@ static void Init(HMODULE self) {
     InstallAbilities();
     InstallStrategy();
     InstallBackground();
+    InstallTrainer();
+    InstallCubes();
     InstallProficiencyHooks();
     InstallWorldGenHooks();
     StartBackupThread();

@@ -219,6 +219,14 @@ static std::string PlaceName(void* gc, void* place) {
     return name;
 }
 
+// The bright part of the map: bit 0 of each zone (256 x 256 blocks) the player has been near.
+bool BeenThere(double x, double y) {
+    void* gc = GameControllerPtr();
+    if (!gc) return false;
+    char* zone = ((MapCell_t)Addr(0x602440))((char*)gc + 0x800D44, (int)(x / 256.0), (int)(y / 256.0));
+    return zone && (zone[0x30] & 1);
+}
+
 static void CitiesAround(void* gc, double bx, double by, std::vector<City>& out) {
     void* map = (char*)gc + 0x800D44;
     int cx = (int)(bx / 2048.0), cy = (int)(by / 2048.0);
@@ -230,8 +238,7 @@ static void CitiesAround(void* gc, double bx, double by, std::vector<City>& out)
             c.x = (double)Field<int64_t>(place, 0) / 65536.0;
             c.y = (double)Field<int64_t>(place, 8) / 65536.0;
             c.radius = Field<float>(place, 0x10);
-            char* zone = ((MapCell_t)Addr(0x602440))(map, (int)(c.x / 256.0), (int)(c.y / 256.0));
-            if (!zone || !(zone[0x30] & 1)) continue;
+            if (!BeenThere(c.x, c.y)) continue;
             bool known = false;
             for (auto& o : out) if (o.x == c.x && o.y == c.y) known = true;
             if (known) continue;

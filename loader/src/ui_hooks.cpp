@@ -77,6 +77,14 @@ static void __fastcall Hook_InventoryDraw(void* self, void* /*edx*/) {
     if (self == *(void**)(gc + 0x800954) && InventoryOpen()) OverlayEmbeddedDraw();  // pet slots
 }
 
+// The ability panel: beside it, the window of the class masters.
+static const ULONG_PTR kVtSkills = 0x703A34;
+static Draw_t o_SkillsDraw = nullptr;
+static void __fastcall Hook_SkillsDraw(void* self, void* /*edx*/) {
+    o_SkillsDraw(self);
+    if (TrainerVisible()) OverlayEmbeddedDraw();
+}
+
 static bool PatchSlot(ULONG_PTR vtable, int slot, void* fn, void** orig) {
     void** p = (void**)Addr(vtable) + slot;
     MEMORY_BASIC_INFORMATION mbi;
@@ -104,6 +112,7 @@ void InstallUiHooks() {
     bool c = PatchSlot(kVtBlueprint, 1, (void*)Hook_BlueprintDraw, (void**)&o_BlueprintDraw);
     PatchSlot(kVtMapOverlay, 1, (void*)Hook_MapOverlayDraw, (void**)&o_MapOverlayDraw);
     PatchSlot(kVtInventory, 1, (void*)Hook_InventoryDraw, (void**)&o_InventoryDraw);
+    PatchSlot(kVtSkills, 1, (void*)Hook_SkillsDraw, (void**)&o_SkillsDraw);
     g_ok = a && b;
     Log("Telas do jogo: opcoes=%s criacao=%s craft=%s", a ? "ok" : "FALHOU", b ? "ok" : "FALHOU", c ? "ok" : "FALHOU");
 }

@@ -58,6 +58,7 @@ F9, F12, J, N, G, H e Z podem ser trocadas no `cwe.ini`.
 - **Itens livres:** qualquer classe usa qualquer arma e armadura, sem perder força.
 - **Proficiência:** usar um tipo de item dá bônus nele. Só soma, nunca tira.
 - **Habilidades livres:** as habilidades de qualquer classe nas teclas 1 a 4.
+- **Mestres de classe:** converse com o mestre no centro da cidade para mudar de classe ou de especialização, de graça.
 
 ### Mundo
 - **Contratos:** derrote certos monstros por moedas e um item.
@@ -68,7 +69,9 @@ F9, F12, J, N, G, H e Z podem ser trocadas no `cwe.ini`.
 - **Dificuldade:** ajuste vida e dano dos monstros e a quantidade de itens.
 
 ### Conforto
-- **Mapa:** viagem rápida para cidades e fogueiras, pontos marcados, caminhada automática e lugar da última morte.
+- **Mapa:** viagem rápida para qualquer lugar onde você já esteve, pontos marcados, caminhada automática e lugar da última morte.
+- **Poções:** troque de poção sem parar de andar (**Tab**, depois **A/D** ou a roda do mouse).
+- **Personalização de armas:** os cubos adicionados ficam com a cor do material da arma.
 - **Craft em quantidade:** faça até 99 itens de uma vez.
 - **Informações:** nível do monstro, qual pet cada comida doma e comparação com o item equipado.
 - **Loja:** venda de uma vez os itens piores que os seus.

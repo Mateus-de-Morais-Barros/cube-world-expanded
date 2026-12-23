@@ -112,6 +112,58 @@ static bool ScrollList(void* gc, int notches) {
     return true;
 }
 
+// ---------------------------------------------------------------- potion selector while walking
+// TAB opens the selector over the Q slot (gc+0x800A40; chosen one: gc+0x800A44, any integer). It
+// closed with W or S (0x497977), and while open the character did not move: 0x497EA2 jumps over
+// the walking code. Now W and S no longer close it, and with one of them held the frame goes on
+// to the walking code; A and D (SelectorKeys) or the wheel choose.
+static bool SelectorOpen(void* gc) { return gc && Field<unsigned char>(gc, 0x800A40) != 0; }
+
+static void SelectorStep(void* gc, int step) {
+    Field<int>(gc, 0x800A44) += step;
+    typedef void(__thiscall * Sound_t)(void* gc, int id, void* at, float volume, float pitch);
+    ((Sound_t)Addr(0x484350))(gc, 0x55, (char*)gc + 0x140, 1.0f, 1.0f);
+}
+
+void SelectorKeys(unsigned char* keys) {
+    const int W = 0x11, S = 0x1F, A = 0x1E, D = 0x20;
+    static bool wasA = false, wasD = false;
+    void* gc = GameControllerPtr();
+    bool a = (keys[A] & 0x80) != 0, d = (keys[D] & 0x80) != 0;
+    if (Cfg().windowsWhileMoving && SelectorOpen(gc) && ((keys[W] | keys[S]) & 0x80) && !TypingInGame()) {
+        if (a && !wasA) SelectorStep(gc, -1);
+        if (d && !wasD) SelectorStep(gc, 1);
+        keys[A] = keys[D] = 0;
+    }
+    wasA = a; wasD = d;
+}
+
+static bool HookSelector() {
+    auto close = (unsigned char*)Addr(0x497977), end = (unsigned char*)Addr(0x497EA2);
+    static const unsigned char expectedClose[] = { 0x88, 0x8F, 0x40, 0x0A, 0x80, 0x00 };  // mov [edi+800A40h], cl
+    static const unsigned char expectedEnd[] = { 0xE9, 0x62, 0x05, 0x00, 0x00 };          // jmp 498409h (after the walking code)
+    if (memcmp(close, expectedClose, 6) != 0 || memcmp(end, expectedEnd, 5) != 0) return false;
+    unsigned char code[] = {
+        0x31, 0xC9,                          // xor ecx, ecx (as the walking code expects)
+        0x38, 0x4F, 0x0B, 0x75, 0x0A,        // cmp [edi+0Bh], cl (W); jne walk
+        0x38, 0x4F, 0x0C, 0x75, 0x05,        // cmp [edi+0Ch], cl (S); jne walk
+        0xE9, 0, 0, 0, 0,                    // jmp 498409h
+        0xE9, 0, 0, 0, 0 };                  // walk: jmp 497F27h
+    auto thunk = (unsigned char*)VirtualAlloc(nullptr, sizeof(code), MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE);
+    DWORD old;
+    if (!thunk || !VirtualProtect(close, 0x600, PAGE_EXECUTE_READWRITE, &old)) return false;
+    int skip = (int)(Addr(0x498409) - ((ULONG_PTR)thunk + 17)), walk = (int)(Addr(0x497F27) - ((ULONG_PTR)thunk + 22));
+    memcpy(code + 13, &skip, 4);
+    memcpy(code + 18, &walk, 4);
+    memcpy(thunk, code, sizeof(code));
+    int rel = (int)(thunk - (end + 5));
+    memcpy(end + 1, &rel, 4);
+    memset(close, 0x90, 6);
+    VirtualProtect(close, 0x600, old, &old);
+    FlushInstructionCache(GetCurrentProcess(), close, 0x600);
+    return true;
+}
+
 // ---------------------------------------------------------------- camera
 typedef void(__thiscall * Wheel_t)(void* gc, int notches);
 static const ULONG_PTR kFnWheel = 0x47EF40;
@@ -119,6 +171,7 @@ static const float kGameMaxDistance = 14.0f;
 
 static void __fastcall Hook_Wheel(void* gc, void* /*edx*/, int notches) {
     if (!Field<unsigned char>(gc, 0x8006E4) && ScrollList(gc, notches)) return;
+    if (Cfg().windowsWhileMoving && SelectorOpen(gc)) { SelectorStep(gc, notches < 0 ? 1 : -1); return; }
     int mult = Cfg().cameraZoom;
     if (mult <= 1 || Field<unsigned char>(gc, 0x8006E4)) {  // +0x8006E4: the wheel zooms the world map
         ((Wheel_t)Addr(kFnWheel))(gc, notches);
@@ -252,9 +305,10 @@ bool Waiting() { return g_waitLeft > 0; }
 void InstallMovementHooks() {
     g_delta = (ULONG_PTR)GetModuleHandleW(nullptr) - kImageBase;
     bool camera = HookWheel(), windows = HookWalking(), clock = true;
+    bool selector = !Cfg().windowsWhileMoving || HookSelector();
     for (ULONG_PTR site : kCallWorldTick) clock &= PatchCallSite(site, kFnWorldTick, (void*)Hook_WorldTick);
     auto st = [](bool ok) { return ok ? "ok" : "FALHOU"; };
-    Log("Movimento: camera=%s janelas ao andar=%s relogio=%s", st(camera), st(windows), st(clock));
+    Log("Movimento: camera=%s janelas ao andar=%s seletor=%s relogio=%s", st(camera), st(windows), st(selector), st(clock));
 }
 
 } // namespace cwe

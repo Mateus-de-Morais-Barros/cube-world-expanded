@@ -131,7 +131,7 @@ static bool PanelVisible() { return Cfg().optionsPanel && GameOptionsVisible(); 
 static bool RandomButtonVisible() { return Cfg().randomizeButton && CharacterCreationVisible(); }
 static bool CraftSelectorVisible() { return Cfg().craftQuantity && CraftScreenVisible(); }
 static bool ShopButtonVisible() { return Cfg().sellWorse && ShopOpen(); }
-static bool AnyEmbedded() { return PanelVisible() || RandomButtonVisible() || CraftSelectorVisible() || ShopButtonVisible() || InventoryOpen() || BigMapVisible(); }
+static bool AnyEmbedded() { return PanelVisible() || RandomButtonVisible() || CraftSelectorVisible() || ShopButtonVisible() || InventoryOpen() || BigMapVisible() || TrainerVisible(); }
 
 // Menu opened with the right button on the big map.
 static bool g_mapMenu = false;
@@ -145,13 +145,13 @@ static void MapMenuOpen(ImVec2 pos) {
     g_mapMenu = ScreenToMap(pos.x, pos.y, &g_mapX, &g_mapY);
     g_mapMenuPos = pos;
     g_mapWaypoint = -1;
-    g_mapVisited = false;
+    g_mapVisited = BeenThere(g_mapX, g_mapY);
     float best = 22.0f;
     for (auto& w : Waypoints()) {
         float x, y;
         if (!MapToScreen(true, w.x, w.y, &x, &y)) continue;
         float d = hypotf(x - pos.x, y - pos.y);
-        if (d < best) { best = d; g_mapWaypoint = w.number; g_mapVisited = w.visited != 0; g_mapX = w.x; g_mapY = w.y; }
+        if (d < best) { best = d; g_mapWaypoint = w.number; g_mapVisited = w.visited != 0 || BeenThere(w.x, w.y); g_mapX = w.x; g_mapY = w.y; }
     }
     g_mapCity.clear();
     if (g_mapWaypoint >= 0) return;
@@ -366,6 +366,8 @@ static void TabWorld() {
     if (ui::Toggle("Comida diz quem doma", &c.petFoodInfo)) g_dirty = true;
     if (ui::Toggle("Nível junto do nome", &c.mobLevel)) g_dirty = true;
     ui::Hint("Mostra o nível do monstro ao lado do nome.");
+    if (ui::Toggle("Cubos com a cor da arma", &c.cubeColors)) g_dirty = true;
+    ui::Hint("Os cubos da personalização ficam com a cor da madeira ou do metal da própria arma. Na bancada eles pulsam, para você saber quais adicionou.");
     if (ui::Toggle("Comparar com o equipado", &c.itemCompare)) g_dirty = true;
     ui::Hint("Atributos melhores em verde e piores em vermelho.");
     if (ui::Toggle("Janelas abertas ao andar", &c.windowsWhileMoving)) g_dirty = true;
@@ -784,7 +786,7 @@ static void DrawBigMap() {
             if (g_mapWaypoint == 0) ui::Text(ui::kCyan, "Última morte");
             if (!g_mapCity.empty()) ui::Text(ui::kCyan, "%s", g_mapCity.c_str());
             if (ui::Button("Caminhar até aqui", size)) { WalkTo(g_mapX, g_mapY); g_mapMenu = false; }
-            if (g_mapWaypoint >= 0 || !g_mapCity.empty()) {
+            {
                 int cost = TravelCost(g_mapX, g_mapY);
                 char price[48], label[96];
                 CoinsText(price, cost);
@@ -796,10 +798,12 @@ static void DrawBigMap() {
                     g_mapMenu = false;
                 }
                 ImGui::EndDisabled();
-                if (!g_mapVisited) ui::Text(ui::kRed, "Visite o lugar antes");
+                if (!g_mapVisited) ui::Text(ui::kRed, "Você ainda não esteve aqui");
                 else if (!can) ui::Text(ui::kRed, "Moedas insuficientes");
-                if (g_mapWaypoint >= 0 && ui::Button("Remover ponto", size)) { RemoveWaypoint(g_mapWaypoint); g_mapMenu = false; }
-            } else if (ui::Button("Marcar ponto", size)) {
+            }
+            if (g_mapWaypoint >= 0) {
+                if (ui::Button("Remover ponto", size)) { RemoveWaypoint(g_mapWaypoint); g_mapMenu = false; }
+            } else if (g_mapCity.empty() && ui::Button("Marcar ponto", size)) {
                 AddWaypoint(g_mapX, g_mapY);
                 g_mapMenu = false;
             }
@@ -809,7 +813,7 @@ static void DrawBigMap() {
     } else {
         ImGui::SetNextWindowPos(ImVec2(ImGui::GetIO().DisplaySize.x * 0.5f, ImGui::GetIO().DisplaySize.y - 24.0f), ImGuiCond_Always, ImVec2(0.5f, 1.0f));
         if (ui::Begin("##cwemaphelp", kNotice))
-            ImGui::TextUnformatted("Botão direito no mapa ou em uma cidade: viajar, caminhar ou marcar um ponto");
+            ImGui::TextUnformatted("Botão direito: viajar para onde você já esteve (parte clara), caminhar ou marcar um ponto");
         ui::End();
         DrawNearestCity();
     }
@@ -954,7 +958,7 @@ static bool ExtrasVisible() {
     for (int i = 0; i < kPetSlots; ++i) if (PetSlot(i).state >= 2) return true;
     float p;
     double x, y;
-    if (ShopButtonVisible() || BigMapVisible() || PlayerDrinking(&p) || ModsVisible()) return true;
+    if (ShopButtonVisible() || BigMapVisible() || TrainerVisible() || PlayerDrinking(&p) || ModsVisible()) return true;
     std::string boss;
     int level;
     if (MiniMapVisible() && WanderingBoss(&boss, &level, &x, &y)) return true;
@@ -977,6 +981,7 @@ static void DrawExtras() {
     if (BigMapVisible()) DrawBigMap();
     else { g_mapMenu = false; if (MiniMapVisible()) DrawMiniMap(); }
     if (ShopButtonVisible()) DrawShop();
+    TrainerDraw();
     if (PlayerDrinking(&progress)) DrawDrinking(progress);
     if (InventoryOpen()) DrawPetSlots();
     DrawPetPanels();
@@ -1100,7 +1105,7 @@ static void BuildAndRender(IDirect3DDevice9* dev, bool insideGameUi, bool panel,
 void OverlayEmbeddedDraw() {
     if (!g_ready || !g_dx9Ready || g_menu || g_embeddedDone) return;
     bool panel = PanelVisible(), randomButton = RandomButtonVisible(), craft = CraftSelectorVisible();
-    if (!panel && !randomButton && !craft && !ShopButtonVisible() && !InventoryOpen() && !BigMapVisible()) return;
+    if (!panel && !randomButton && !craft && !ShopButtonVisible() && !InventoryOpen() && !BigMapVisible() && !TrainerVisible()) return;
     BuildAndRender(g_dev, true, panel, randomButton, craft);
     g_embeddedDone = true;
 }

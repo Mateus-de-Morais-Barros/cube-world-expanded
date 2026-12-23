@@ -38,6 +38,7 @@ static int KeyEvent(const std::string& name, bool hold = false) {
 
 void ModsUpdate(bool focused) {  // once per frame, outside the world update
     CampfireUpdate();
+    TrainerUpdate();
     StrategyUpdate(focused);
     bool accept = focused && !MenuOpen() && !TypingInGame() && InWorld();
     int fire = KeyEvent(Cfg().campfireKey, true);

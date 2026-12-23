@@ -400,3 +400,15 @@ Teclas lidas em `0x4C91EF`: gc `+0x14` e `+0x15` = Shift (andar devagar), gc `+0
 
 `0x4BB07B` chama `0x650980` (this = gc `+0x800710`), que desenha a interface inteira, depois do mundo. O mod desenha `cwe\\background.jpg` logo antes, nos menus.
 `0x47FA10(widget)` diz se uma tela está aberta: gc `+0x800874` título, `+0x800888` personagens, `+0x80088C` mundos, `+0x800880` opções, `+0x800884` interface da partida. No menu existe um mundo de demonstração com jogador próprio, então `Player()` não serve para saber se há partida.
+
+## Mestres, poções andando e cubos da arma (23/12)
+
+| Endereço | O que é |
+|---|---|
+| gc `+0x800A70` | id da criatura na mira; hostilidade 3 mostra "[R] Conversar" |
+| `0x4889E0` | conversar; em `0x488A61` `esi` = com quem. Criatura `+0x140`: 1 a 4 = mestre da classe, `0x80` a `0x82` lojas, `0x83` identificador, `0x89` adaptação |
+| `0x488C70` | abre ou fecha o painel de habilidades (sinal em gc `+0x8008F1`); ao abrir copia pontos e especialização do jogador |
+| gc `+0x800A40` / `+0x800A44` | seletor de poções aberto (Tab) / qual delas. `0x497977` fechava com W ou S; `0x497EA2` pula o código de andar |
+| `0x471B60` | desenha os cubos adicionados a um item (`ebx` = item); cor em `0x471CC7`, de `0x4C7250(saída, material, luz, alfa)` |
+| `0x58B470` | cor dos cubos adicionados, na bancada. gc `+0x8008F4` `+0x160` = item editado; gc `+0x8008DC` = janela |
+| `0x4EC400` | (this = gc `+0x300`, item) -> modelo; `+0x34` vértices de 8 bytes (posição, D3DCOLOR), `+0x3C` quantos |

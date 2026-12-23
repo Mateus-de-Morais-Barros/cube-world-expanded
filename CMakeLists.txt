@@ -54,6 +54,8 @@ add_library(cwe_loader SHARED
     loader/src/abilities.cpp
     loader/src/strategy.cpp
     loader/src/background.cpp
+    loader/src/trainer.cpp
+    loader/src/cubes.cpp
     loader/src/gamestyle.cpp
     loader/src/worldgen.cpp
     loader/dinput8.def
