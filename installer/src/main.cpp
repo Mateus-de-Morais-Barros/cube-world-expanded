@@ -324,6 +324,8 @@ int wmain(int argc, wchar_t** argv) {
         Fail(L"não consegui copiar dinput8.dll. O jogo está aberto? Feche e tente de novo.");
         return finish(1);
     }
+    // The picture of the start screen, unless the player already put one there.
+    if (!util::FileExists(Join(cweDir, L"background.jpg"))) util::CopyFileTo(Join(o.package, L"files\\background.jpg"), Join(cweDir, L"background.jpg"), false);
     std::wstring iniDefault = Join(o.package, L"files\\cwe.ini"), iniUser = Join(o.dest, L"cwe.ini");
     if (!util::FileExists(iniUser)) {
         util::CopyFileTo(iniDefault, iniUser, false);

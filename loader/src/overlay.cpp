@@ -253,6 +253,8 @@ static void TabVideo() {
     ui::Heading("Na tela");
     if (ui::Toggle("Abrir junto das opções", &c.optionsPanel)) g_dirty = true;
     ui::Hint("Mostra este painel ao lado da tela de opções do jogo.");
+    if (ui::Toggle("Fundo ilustrado no menu", &c.titleBackground)) g_dirty = true;
+    ui::Hint("Imagem atrás da tela inicial. Troque pela sua em cwe\\background.jpg ou .png.");
     if (ui::Toggle("Botão Aleatório", &c.randomizeButton)) g_dirty = true;
     ui::Hint("Sorteia a aparência na criação de personagem.");
     if (ui::Toggle("Mostrar FPS", &c.showFps)) g_dirty = true;

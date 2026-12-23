@@ -77,6 +77,7 @@ void ConfigLoad() {
     c.uiScale      = ReadFloat(L"Overlay", L"UIScale", d.uiScale);
     if (c.uiScale < 0.5f || c.uiScale > 4.0f) c.uiScale = 1.0f;
     c.optionsPanel    = ReadBool(L"Overlay", L"PanelInGameOptions", d.optionsPanel);
+    c.titleBackground = ReadBool(L"Overlay", L"TitleBackground", d.titleBackground);
     c.randomizeButton = ReadBool(L"Overlay", L"RandomizeButton", d.randomizeButton);
     c.randomButtonX   = ReadFloat(L"Overlay", L"RandomButtonX", d.randomButtonX);
     c.randomButtonY   = ReadFloat(L"Overlay", L"RandomButtonY", d.randomButtonY);
@@ -188,6 +189,7 @@ void ConfigSave() {
     WriteInt(L"Overlay", L"FPSCorner", c.fpsCorner);
     WriteFloat(L"Overlay", L"UIScale", c.uiScale);
     WriteInt(L"Overlay", L"PanelInGameOptions", c.optionsPanel);
+    WriteInt(L"Overlay", L"TitleBackground", c.titleBackground);
     WriteInt(L"Overlay", L"RandomizeButton", c.randomizeButton);
     WriteInt(L"Gameplay", L"MobLevel", c.mobLevel);
     WriteInt(L"Gameplay", L"PetFoodInfo", c.petFoodInfo);

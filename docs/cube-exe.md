@@ -395,3 +395,8 @@ O comportamento de seguir para uns 4 blocos antes e fica indo e voltando na velo
 A IA de ataque bebe poções da mochila quando a vida está baixa; para o herói a mochila fica escondida durante a chamada.
 
 Teclas lidas em `0x4C91EF`: gc `+0x14` e `+0x15` = Shift (andar devagar), gc `+0x0A` = botão do meio (rolar). O mod apaga o Shift e o entrega como botão do meio (`ShiftToRoll` em `dinput_hooks.cpp`).
+
+## Fundo do menu (`loader/src/background.cpp`)
+
+`0x4BB07B` chama `0x650980` (this = gc `+0x800710`), que desenha a interface inteira, depois do mundo. O mod desenha `cwe\\background.jpg` logo antes, nos menus.
+`0x47FA10(widget)` diz se uma tela está aberta: gc `+0x800874` título, `+0x800888` personagens, `+0x80088C` mundos, `+0x800880` opções, `+0x800884` interface da partida. No menu existe um mundo de demonstração com jogador próprio, então `Player()` não serve para saber se há partida.

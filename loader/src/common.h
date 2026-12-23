@@ -50,6 +50,7 @@ struct Config {
     int  fpsCorner = 1;          // 0 = top-left, 1 = top-right, 2 = bottom-left, 3 = bottom-right
     float uiScale = 1.0f;
     bool optionsPanel = true;    // our panel opens beside the game's options screen
+    bool titleBackground = true;  // cwe\background.jpg behind the start screens
     bool randomizeButton = true; // "Aleatório" button on the character creation screen
     float randomButtonX = 0.011f, randomButtonY = 0.5f;  // left edge / vertical centre, fraction of the screen
 
@@ -306,6 +307,9 @@ void StrategyUpdate(bool focused);
 void StrategyDraw();
 void RaisedDraw();
 void InstallStrategy();
+
+// background.cpp
+void InstallBackground();
 void CloseMenu();                  // overlay.cpp: closes the F9 panel
 bool CameraFocal(float* xy);  // cutaway.cpp: scale of the projection of the last frame
 

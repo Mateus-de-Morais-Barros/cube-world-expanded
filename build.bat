@@ -12,6 +12,7 @@ mkdir "%OUT%\files" "%OUT%\assets"
 copy /y build-vs\Release\dinput8.dll "%OUT%\files\" >nul
 copy /y build-vs\Release\cwe-install.exe "%OUT%\" >nul
 copy /y assets\cwe.ini "%OUT%\files\cwe.ini" >nul
+copy /y assets\background.jpg "%OUT%\files\" >nul
 xcopy /e /i /q /y assets\lang "%OUT%\assets\lang" >nul
 xcopy /e /i /q /y assets\overrides "%OUT%\assets\overrides" >nul
 copy /y docs\LEIA-ME.txt "%OUT%\LEIA-ME.txt" >nul

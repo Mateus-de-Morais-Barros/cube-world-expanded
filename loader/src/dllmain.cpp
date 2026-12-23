@@ -142,6 +142,7 @@ static void Init(HMODULE self) {
     InstallAllies();
     InstallAbilities();
     InstallStrategy();
+    InstallBackground();
     InstallProficiencyHooks();
     InstallWorldGenHooks();
     StartBackupThread();

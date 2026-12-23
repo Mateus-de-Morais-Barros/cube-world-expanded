@@ -1,3 +1,5 @@
+![Cube World Expanded](docs/img/banner.jpg)
+
 # Cube World Expanded
 
 **O Cube World alpha de 2013, modernizado e com muita coisa nova.** Grupo de aliados, modo
@@ -74,6 +76,7 @@ F9, F12, J, N, G, H e Z podem ser trocadas no `cwe.ini`.
 - **Lanterna:** o dobro do alcance, ajustável até 4 vezes.
 - **Tempo:** espere até uma hora do dia ou acelere o relógio.
 - **Montaria:** a energia recarrega sozinha, e você não cai dela em quedas.
+- **Fundo do menu:** uma ilustração na tela inicial. Troque pela sua em `cwe\background.jpg` ou `.png`.
 - **Personagem aleatório:** um botão na tela de criação.
 
 ### Técnica
@@ -152,7 +155,7 @@ installer/   cwe-install.exe: confere, copia, monta idiomas e assets
 assets/      cwe.ini padrão, idiomas (lang/) e assets substituídos (overrides/)
 tools/       scripts Python: extrair/empacotar .db, achar textos no exe, gerar tradução
 docs/        arquitetura, engenharia reversa e imagens 
-third_party/ Dear ImGui (MIT), stb_image_write (domínio público), SQLite (domínio público)
+third_party/ Dear ImGui (MIT), stb_image e stb_image_write (domínio público), SQLite (domínio público)
 ```
 
 ## Traduzir ou mudar textos
