@@ -1,4 +1,7 @@
 // Cube World Expanded - loader
+struct IDirect3DDevice9;
+struct ImFont;
+struct ImDrawData;
 // Shared declarations used by every module of the loader DLL.
 #pragma once
 
@@ -8,13 +11,13 @@
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
+#include <cstdint>
 #include <windows.h>
 #include <string>
 #include <vector>
 
-#define CWE_VERSION "0.1.0"
+#define CWE_VERSION "0.2.0"
 
-struct IDirect3DDevice9;
 
 namespace cwe {
 
@@ -50,6 +53,41 @@ struct Config {
     bool randomizeButton = true; // "Aleatório" button on the character creation screen
     float randomButtonX = 0.011f, randomButtonY = 0.5f;  // left edge / vertical centre, fraction of the screen
 
+    // [Gameplay] changes to how the game plays/shows things
+    bool mobLevel = true;        // creature level next to its name on the life bar
+    bool petFoodInfo = true;     // pet food tooltip says which creature it tames
+    bool craftQuantity = true;   // quantity selector on the crafting screen (one bar, N items)
+    int craftMax = 99;           // highest quantity the selector offers
+    int cameraZoom = 50;         // farthest camera distance, x the game's limit (1..50)
+    std::string autoRunKey = "Z"; // toggles walking forward by itself (NONE = off)
+    bool windowsWhileMoving = true; // inventory/crafting/skills stay open while walking
+    bool itemCompare = true;     // green/red stats against the equipped item
+    bool stationFilter = true;   // crafting at a station lists only its recipes
+    float mobHealth = 1.0f;      // x the monsters' health (0.25..10)
+    float mobDamage = 1.0f;      // x the damage monsters do to the player (0..10)
+    float lootAmount = 1.0f;     // x the items dropped by monsters (0..10)
+    bool campfires = true;       // campfires built by the player
+    std::string campfireKey = "G";
+    std::string contractsKey = "J";
+    bool huntNight = true;
+    int huntNightChance = 30;    // % of the nights
+    int bossMinutes = 30;        // between wandering bosses, 0 = none
+    int path = 0;                // 0 none, 1 summoner, 2 necromancer
+    std::string pathKey = "H";
+    std::string strategyKey = "N";
+    int lanternRange = 2;        // times the original
+    bool freeClasses = true;     // every class can use every item
+    bool proficiency = true;     // bonus by kind of item, earned by using it
+    float proficiencyBonus = 0.5f;  // % of damage per level (armour: half)
+    bool petsDefend = true;      // pets also attack the monsters that hit the player
+    int mountEnergy = 1;         // 0 = the game's rule, 1 = refills by itself, 2 = unlimited
+    bool deathMarker = true;     // marks the place of the last death on the map
+    bool sellWorse = true;       // "sell worse items" button in shops
+    int travelCost = 2;          // fast travel: copper for each 100 blocks (0 = free)
+    bool cutaway = true;         // hides the terrain between the camera and the player
+    int cutawaySize = 16;        // radius of the hole, % of the screen height (5..50)
+    int timeSpeed = 1;           // how many times faster the day goes by (1..100)
+
     // [Screenshots]
     int  screenshotKey = VK_F12;
 
@@ -57,6 +95,15 @@ struct Config {
     bool backupOnStart = true;
     int  backupIntervalMin = 10; // 0 = only on start
     int  backupKeep = 30;
+
+    // [WorldGen]
+    bool resourceClusters = true; // chance for bushes/plants/ores to spawn in clusters
+    int  clusterChance = 35;      // % chance (0..100) per resource node
+    int  clusterMin = 2;          // minimum extra nodes per cluster (1..12)
+    int  clusterMax = 4;          // maximum extra nodes per cluster (1..12)
+    int  clusterRadius = 6;       // cluster radius in blocks (2..16)
+    bool clusterBushes = true;    // bushes, berry bushes, cotton, cobwebscrub, ginseng, cactus
+    bool clusterOres = true;      // iron, gold, silver, emerald, sapphire, ruby, diamond, etc.
 
     // [Language]
     std::wstring language = L"pt-BR"; // "en" = original texts
@@ -106,8 +153,192 @@ void UiNewFrame();
 bool GameOptionsVisible();
 bool CharacterCreationVisible();
 void RandomizeCharacter();
+
+// gameplay.cpp
+void InstallGameplayHooks();
+const std::wstring& LevelLabel();   // translated "LVL " (translate.cpp)
+int& CraftQuantity();               // quantity chosen on the crafting screen
+int CraftAffordable(void* craftWidget);  // crafts the inventory allows for the recipe on screen; -1 = unknown
+bool CraftScreenVisible();          // ui_hooks.cpp: blueprint (crafting) widget drawn this frame
+void* CraftWidget();
 bool OverlayWantsMouse();
 void OverlayEmbeddedDraw();
+
+// movement.cpp
+void InstallMovementHooks();
+void* GameControllerPtr();          // nullptr until the game has created it
+bool PatchCallSite(ULONG_PTR site, ULONG_PTR expectedTarget, void* hook, unsigned char opcode = 0xE8);
+bool PlayerDrinking(float* progress);  // eating/drinking an item, 0..1
+bool TypingInGame();                // chat or a text field has the keyboard
+bool GameTime(int* hour, int* minute);  // false when not in a world of our own
+void WaitUntilHour(float hour);     // fast-forwards the clock; negative cancels
+bool Waiting();
+
+// worldmap.cpp
+struct Waypoint { int seed; double x, y; int number; int visited; };  // blocks; number 0 = last death
+void MapUpdate();                   // once per frame: visited points, last death
+int TravelCost(double x, double y);  // copper
+int PlayerCoins();
+struct City { std::string name; double x, y, radius; };
+std::vector<City> VisitedCities();  // cities the player has been to, near the player or the map's centre
+bool TravelTo(double x, double y);
+void InstallMapHooks();
+bool BigMapVisible();
+bool MiniMapVisible();
+bool MapToScreen(bool big, double x, double y, float* sx, float* sy);
+bool ScreenToMap(float sx, float sy, double* x, double* y);
+bool PlayerPosition(double* x, double* y);
+std::vector<Waypoint> Waypoints();  // of the current world
+void AddWaypoint(double x, double y);
+void RemoveWaypoint(int number);
+void WalkTo(double x, double y);
+void StopWalking(const char* why);
+void WalkUpdate();                  // once per frame
+bool WalkTarget(double* x, double* y);  // false when not walking
+bool WalkJump();
+
+// gamestyle.cpp
+void GameStyleSetup();
+bool GameStyleFont(const char* gameDir, ImFont** big);
+void GameStyleFrames();
+void GameStyleOutline(ImDrawData* data);
+
+// cutaway.cpp
+void InstallCutawayHooks();
+void CutawayNewFrame();
+
+// pets.cpp: three more pet slots, at player levels 5, 10 and 20
+const int kPetSlots = 3;
+struct PetStatus {
+    bool unlocked;
+    int unlockLevel;
+    int state;                      // 0 empty, 1 on its way, 2 following, 3 fainted
+    int species, level, xp, nextXp;
+    float hp, maxHp;
+    char name[20];                  // given by the player
+};
+void InstallPetHooks();
+void* HoveredInventoryItem();       // item (0x118 bytes) under the mouse in the open inventory
+
+// proficiency.cpp
+const int kProficiencies = 20;
+struct Proficiency { const char* name; int level, xp, next; float bonus; bool defense, inUse; };  // next 0 = highest level
+struct SavedProficiency { int level[kProficiencies], xp[kProficiencies]; int size; char magic[8]; };
+Proficiency ProficiencyAt(int kind);
+int ProficiencyOfItem(const void* item);  // -1 = none
+float ProficiencyDamage(void* player);    // multiplier of the damage dealt
+float ProficiencyDefense(void* player);   // multiplier of the damage received
+void ProficiencyKill(void* player, int xp);
+void ProficiencyReset();
+void ProficiencySave(SavedProficiency* out);
+void ProficiencyLoad(const SavedProficiency* in);
+void InstallProficiencyHooks();
+
+void OpenCampfireCooking(void* gc);  // gameplay.cpp
+
+// campfire.cpp
+void CampfireKey(bool held);        // build in front (asks first); next to one: cook, or held: take apart
+void CampfireUpdate();              // puts ours back in zones that were loaded again
+bool CampfirePrompt(char* text, size_t size);
+std::vector<City> Campfires();      // of this world, for the big map
+
+// events.cpp
+void InstallEvents();
+void EventsBeforeTick(void* world);
+void EventsKill(void* victim, void* kill);
+void ContractsRefresh();
+bool ContractOffer(int i, std::string* text, int* coins);
+bool ContractActive(std::string* text, int* done, int* need, int* coins);
+void ContractAccept(int i);
+void ContractDrop();
+bool HuntNight(int* kills, int* goal);
+bool WanderingBoss(std::string* name, int* level, double* x, double* y);
+void OpenExpansion();  // overlay.cpp: the F9 panel on that page
+
+// pets.cpp, for allies.cpp
+void* CreateFollower(void* world, void* player, void (*prepare)(void* creature, void* data), void* data, int64_t* outId);
+void DismissFollower(void* world, int64_t id);
+int64_t PetSlotCreature(int slot);
+
+// allies.cpp
+enum { kMercenaries = 4 };
+void InstallAllies();
+void AlliesBeforeTick(void* world);
+void AlliesKill(void* victim);
+bool AllyId(int64_t id);
+float AllyAttack();
+float AllyDefense();
+bool HasOrder(int64_t id);
+void ClearOrder(int64_t id);
+void GiveOrder(int64_t id, double x, double y, double z, int64_t target);  // target 0 = go there and hold
+void* __cdecl AiOwner(void* creature, void* owner);
+bool SolidBlock(int x, int y, int z);                 // world locked
+double GroundAt(double x, double y, double z);        // world locked
+bool RockAbove(double x, double y, double z);         // world locked
+bool RaisedId(int64_t id);
+struct RaisedOne { double x, y, z; float size, tall; int seconds; };
+int RaisedList(RaisedOne* out, int room);
+void PathPower();
+bool PathStatus(int* count, int* most, int* cooldown);
+int MostSpirits();
+int MostRaised();
+int MercenaryPrice();
+const char* MercenaryJob(int job);
+bool MercenaryAt(int i, int* job, float* life, float* maxLife, int* seconds);
+void HireMercenary(int job);
+void DismissMercenary(int i);
+
+// abilities.cpp
+void InstallAbilities();
+int AbilityCount();
+bool AbilityLearned(int i);
+std::string AbilityName(int i);
+int AbilityOnKey(int key);             // index, -1 = the class's own
+void SetAbilityOnKey(int key, int i);
+
+// strategy.cpp
+void InputMenuToggled(bool open);  // dinput_hooks.cpp: hands the mouse over
+bool StrategyOn();
+bool StrategyUnderRock();            // cave or dungeon over what its camera looks at
+bool StrategyFocus(double* at);     // where its camera looks; false when off
+void StrategyToggle();
+void StrategyUpdate(bool focused);
+void StrategyDraw();
+void RaisedDraw();
+void InstallStrategy();
+void CloseMenu();                  // overlay.cpp: closes the F9 panel
+bool CameraFocal(float* xy);  // cutaway.cpp: scale of the projection of the last frame
+
+// modsui.cpp
+void ModsUpdate(bool focused);
+bool ModsVisible();
+void ModsDraw();
+bool ModsTab();  // page "Expansão" of the F9 panel; true when a setting changed
+void PetsBeforeTick(void* world);   // game thread, before each world update
+PetStatus PetSlot(int slot);
+bool MainPetPresent();
+bool HoldingPet();                  // the mouse carries a pet item
+void PetSlotClick(int slot);        // put / take / exchange with the held item
+void PetSlotReturn(int slot);       // back to the inventory
+bool HoveringPet();                 // mouse on a pet of the inventory
+bool EquipHoveredPet();             // to the first free slot; false if the mouse is not on a pet
+bool PetSlotCentre(int slot, float* x, float* y);  // overlay.cpp; false with the inventory closed
+std::string SpeciesName(int species);
+
+// difficulty.cpp
+void InstallDifficultyHooks();
+void MountUpdate();                 // once per frame
+
+// gameplay.cpp: selling what is worse than the equipped items
+bool ShopOpen();
+bool InventoryOpen();
+int WorseItems(int* coins);         // how many units and their total price
+void SellWorseItems();
+int SoldItems();                    // units that UndoSell can bring back
+bool UndoSell();
+
+// worldgen.cpp
+void InstallWorldGenHooks();
 
 // window.cpp
 HWND GameWindow();
@@ -129,6 +360,7 @@ void TakeScreenshot(IDirect3DDevice9* dev);
 // dinput_hooks.cpp
 void OnDirectInputCreated(void* di);
 const char* InputModeDescription();
+bool AutoRunActive();
 
 // controller.cpp
 struct PadFrame {
@@ -151,6 +383,8 @@ struct Stats {
     char adapter[128] = "";
     int translatedStrings = 0;
     int redirectedFiles = 0;
+    volatile long clusteredZones = 0;
+    volatile long clusteredResources = 0;
     char lastBackup[64] = "";
     char lastScreenshot[260] = "";
 };

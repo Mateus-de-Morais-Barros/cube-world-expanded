@@ -3,10 +3,11 @@ rem Compila com o Visual Studio 2019/2022 (precisa do CMake, que vem com o VS).
 rem Uso: build.bat   (gera dist\CubeWorldExpanded)
 setlocal
 cd /d "%~dp0"
-cmake -S . -B build-vs -A Win32 || goto :error
-cmake --build build-vs --config Release || goto :error
+rem Apaga o pacote antigo antes: se a compilacao falhar, nao da para instalar uma versao velha sem querer.
 set OUT=dist\CubeWorldExpanded
 if exist "%OUT%" rmdir /s /q "%OUT%"
+cmake -S . -B build-vs -A Win32 || goto :error
+cmake --build build-vs --config Release || goto :error
 mkdir "%OUT%\files" "%OUT%\assets"
 copy /y build-vs\Release\dinput8.dll "%OUT%\files\" >nul
 copy /y build-vs\Release\cwe-install.exe "%OUT%\" >nul

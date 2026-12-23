@@ -13,6 +13,13 @@ INSTALAR
 NO JOGO
   F9   abre e fecha o menu do Cube World Expanded
   F12  tira uma captura de tela (pasta Screenshots)
+  J    contratos, eventos, caminhos e contratados
+  N    modo estratégia (câmera de cima e ordens para o grupo)
+  G    fogueira: montar, cozinhar, segurar para desmontar
+  H    poder do invocador ou do necromante
+  Z    andar sozinho
+  Shift ou botão do meio   rolar
+  Botão direito no mapa    viajar, caminhar ou marcar um ponto
 
   Dica: no menu de opções do próprio jogo, use a mesma resolução do seu monitor.
 

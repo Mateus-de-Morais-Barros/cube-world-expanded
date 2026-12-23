@@ -13,6 +13,7 @@
 
 namespace cwe {
 
+void CutawayOnDevice(IDirect3DDevice9* dev);
 int RequestedClientWidth();
 int RequestedClientHeight();
 
@@ -120,6 +121,7 @@ static HRESULT STDMETHODCALLTYPE Hook_SetSamplerState(IDirect3DDevice9* dev, DWO
 static HRESULT STDMETHODCALLTYPE Hook_Present(IDirect3DDevice9* dev, const RECT* src, const RECT* dst, HWND wnd, const RGNDATA* dirty) {
     OverlayOnPresent(dev);
     HRESULT hr = o_Present(dev, src, dst, wnd, dirty);
+    CutawayNewFrame();
     LimitAndMeasure();
     return hr;
 }
@@ -163,6 +165,7 @@ static HRESULT STDMETHODCALLTYPE Hook_CreateDevice(IDirect3D9* d3d, UINT adapter
 
     if (!o_Reset)   o_Reset   = (Reset_t)HookVTable(dev, VT_DEV_RESET, (void*)Hook_Reset);
     if (!o_Present) o_Present = (Present_t)HookVTable(dev, VT_DEV_PRESENT, (void*)Hook_Present);
+    CutawayOnDevice(dev);
     if (!o_SetSamplerState) o_SetSamplerState = (SetSamplerState_t)HookVTable(dev, VT_DEV_SETSAMPLERSTATE, (void*)Hook_SetSamplerState);
 
     g_deviceWindow = pp->hDeviceWindow ? pp->hDeviceWindow : focus;

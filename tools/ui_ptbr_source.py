@@ -25,7 +25,8 @@ UI = [
     ("Requires Workbench", "Requer bancada"),
     ("Requires Campfire", "Requer fogueira"),
     # Atributos
-    ("Power", "Poder"), ("ARMOR", "ARMAD"), ("CRIT", "CRÍT"), ("TEMPO", "RAPID"),
+    ("Power", "Poder"), ("HP", "VIDA"), ("ARMOR", "ARMADURA"), ("RESI", "RESIST. MÁGICA"),
+    ("CRIT", "CHANCE CRÍTICA"), ("TEMPO", "VEL. DE ATAQUE"), ("REG", "REGENERAÇÃO"),
     ("Weapon Rating", "Poder da arma"), ("Armor Rating", "Poder da armadura"),
     ("Identification", "Identificação"),
     ("Block Power", "Poder de bloqueio"), ("Stealth", "Furtividade"),
@@ -100,6 +101,9 @@ UI = [
 ANSI = [
     ("Male", "Masculino"),
     ("Female", "Feminino"),
+    # Atributos na descrição dos itens (0x702918)
+    ("DMG ", "DANO "), ("HP ", "VIDA "), ("ARMOR ", "ARMADURA "), ("RESI ", "RESIST. MÁGICA "),
+    ("TEMPO ", "VEL. DE ATAQUE "), ("CRIT ", "CHANCE CRÍTICA "), ("REG ", "REGENERAÇÃO "),
 ]
 
 

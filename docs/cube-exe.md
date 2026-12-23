@@ -97,6 +97,94 @@ cabelo um passo quando passam do limite; setas: raça `0x42BA60/0x42BAB0`, class
 `0x42B810/0x42B860`, gênero `0x42B990`, rosto `0x42B910/0x42B950`, cabelo `0x42B9E0/0x42BA20`,
 cor `0x42B8B0`. "Male"/"Female" são textos de 8 bits em `0x6FD248/0x6FD240`.
 
+## Geração de mundo e spawn de recursos
+
+Em `Cube.exe` (e com o mesmo padrão interno em `Server.exe` para servidores dedicados),
+cada zona nova (`256×256` blocos) é populada por `World::PopulateZone(zoneX, zoneY)`
+em `0x5E4850` (chamada única em `0x46ACD1`, `add ecx, 0x2E4; call 0x5E4850`), que retorna
+`cube::Zone*` (`0xC8` bytes, vtable `0x71E280`, construtor `0x6240F0`).
+
+Arbustos, plantas, ervas, cactos e depósitos de minério **não** são gerados como voxels nem
+em grupos: cada um é um `SpawnData` (`0x10F0` bytes, construtor `0x5ADB20`) empurrado em
+`zone->spawns` (`std::vector<SpawnData*>` em `zone + 0x18`, via `0x66ADD0`) com:
+
+| Offset | Tipo | Valor em recursos |
+|---|---|---|
+| `+0x10` | `int64` | `x` em ponto fixo `(blockX << 16) + 0x8000` |
+| `+0x18` | `int64` | `y` em ponto fixo `(blockY << 16) + 0x8000` |
+| `+0x20` | `int64` | `z` em ponto fixo `(blockZ << 16)` |
+| `+0x28` | `int32` | hostilidade/categoria (`6` = recurso coletável) |
+| `+0x2C` | `int32` | tipo da entidade (tabela abaixo) |
+| `+0x34` | `int32` | nível (`1`) |
+| `+0x54` | `float` | rotação/yaw em graus (`0..360`) |
+| `+0xF58` | `float` | HP (`25.0f`, `0x41C80000`) |
+
+Tipos (`+0x2C`) e modelos associados (switch em `0x43F7C0`, tabela `0x443CA0`):
+
+- **Arbustos / plantas / ervas / cactos** (terreno, `0x5EB33A..0x5EB6EC`):
+  - `0x78` `bush.cub` (modelo `0x827`), `0x79` `snow-bush.cub` (`0x828`),
+    `0x7A` `berry-bush.cub` (`0x82A`), `0x7B` `cotton-plant.cub` (`0x86F`),
+    `0x7C` `scrub.cub` / `scrub-green.cub` (`0x82D`/`0x82E`),
+    `0x7D` `cobwebscrub.cub` (`0x829`), `0x7E` `fire-scrub.cub` (`0x82F`),
+    `0x7F` `ginseng.cub` (`0x830`), `0x80` `cactus1.cub` (`0x906`).
+- **Depósitos de minério e gemas** (`0x5E65F7..0x5E6792`, sorteio em `rand() % 10`):
+  - `0x84` `IronDeposit` (70%), `0x83` `GoldDeposit` (10%), `0x85` `SilverDeposit` (10%),
+    e no ramo de 10% (`rand() % 100`): `0x8A` `DiamondDeposit` (1%), `0x89` `RubyDeposit` (3%),
+    `0x88` `SapphireDeposit` (5%), `0x87` `EmeraldDeposit` (91%).
+  - Também existem no enum/switch: `0x86` `SandstoneDeposit` e `0x8B` `IceCrystalDeposit`.
+
+Funções auxiliares de terreno e memória usadas pelo `loader/src/worldgen.cpp`:
+
+| Endereço | Assinatura |
+|---|---|
+| `0x4347A0` | `Field* __thiscall World::GetField(int bx, int by, int flag)` (`+0x14` = Z inicial) |
+| `0x42F7E0` | `Block* __thiscall World::GetBlock(int bx, int by, int bz, int flag)` (`block[3] & 0x1F`: `0` ar, `2` água) |
+| `0x68D668` | `void* __cdecl operator new(size_t)` |
+| `0x5ADB20` | `void* __thiscall SpawnData::SpawnData()` |
+| `0x66ADD0` | `void __thiscall vector<SpawnData*>::push_back(SpawnData**)` |
+
+A última etapa de `PopulateZone` (`0x5ED2C6`) percorre `zone->spawns` e dá a cada um o identificador
+(`+0x48`, `int64`), a aparência (`0x43F7C0`) e os atributos (`0x5C7730`). Quem entra na lista depois disso
+fica com identificador 0, que no jogo significa "nenhuma criatura": o servidor interno (`0x60FBB1`) cria uma
+criatura 0 e todas as outras passam a segui-la (bug visto em 21/12). O gancho dos clusters fica antes, em
+`0x5EC653` (`[ebp-0x12E0]` = World, `edi` = Zone).
+
+Identificador = `(zonaY << 24) + (zonaX << 8) + índice` (`0x5C0120`): no máximo **256 spawns por zona**.
+A zona só fica visível para as outras threads em `0x5EE05A`. O último parâmetro de `GetField`/`GetBlock`
+é a própria zona (`zone+0x60/+0x64` = x/y).
+
+## Craft, itens e nome dos monstros (`loader/src/gameplay.cpp`)
+
+| Endereço | O que é |
+|---|---|
+| `GameController+0x1000E78` | progresso do craft (float; negativo = parado) |
+| `GameController+0x1000E7C` | item que está sendo feito |
+| `GameController+0x1000F98/F9C` | ingredientes (vetor de `0x11C` bytes; quantidade em `+0x118`) |
+| `0x48F224` → `0x4709C0` | barra completa: consome ingredientes e entrega o item (não confere se há ingredientes) |
+| `0x484350` | toca som: thiscall(id, posição, volume, tom). `0x59` craft, `0x5A` poção bônus, `0x31` inventário cheio |
+| `0x598A50` | `Database::ItemName(saída, item)`; comida de pet = tipo `0x14`, subtipo = id da criatura |
+| `0x59AA60` | `Database::SpeciesName(saída, id)` |
+| `0x49AE3E` | escreve o nome acima do monstro (`Creature+0x190` = nível) |
+
+O código precisa compilar no Visual Studio e no MinGW: nada de `__attribute__` ou `__asm__`.
+Ganchos de métodos são `__fastcall` com um `edx` sem uso.
+
+## Câmera, janelas e relógio (`loader/src/movement.cpp`)
+
+| Endereço | O que é |
+|---|---|
+| `0x76B1C8` | ponteiro global para o `GameController` |
+| `GameController+0x0B..0x0E` | teclas W, S, A, D (lidas do DirectInput em `0x4C91EF`) |
+| `GameController+0x1C0` / `+0x1BC` | distância desejada / atual (suavizada) da câmera; limite 14 |
+| `0x47EF40` (vtable, posição 9) | roda do mouse |
+| `0x4A6B50` | movimento; no fim (`0x4A8E21`) fecha todas as janelas quando o jogador anda |
+| `0x8008BC`, `C0`, `C4`, `F8`, `0x800900` | inventário, craft, loja, adaptação, identificação (visível = `[[w+3C]+94][[..+68]]`) |
+| `0x60C510` | tick do mundo: thiscall(world, ms, a, b). Soma `ms*10` à hora (`*100` se alguém dorme) |
+| `World+0x80015C` / `+0x800160` | hora em ms desde a meia-noite / dia |
+
+Atributos: TEMPO divide a duração dos golpes (`0x43CAE3`…), RESI reduz dano mágico e ARMOR o físico
+(`0x597511`). Os rótulos na descrição dos itens são textos de 8 bits em `0x702918`.
+
 ## Próximos alvos
 
 - Onde `renderDistance` vira número de zonas carregadas (limite seguro acima de 100%).
@@ -104,3 +192,206 @@ cor `0x42B8B0`. "Male"/"Female" são textos de 8 bits em `0x6FD248/0x6FD240`.
 - Classes `cube::Creature`, `cube::Game` (as estruturas publicadas pela comunidade para o
   alpha, de matpow2/cuwo, são um bom ponto de partida).
 - `build-cursor.cub` no exe: possível modo de construção não terminado.
+
+## Mapa, estações, listas e comparação de itens
+
+| Endereço | O que é |
+|---|---|
+| `0x5FC1B0` | Desenha o mapa (thiscall, 10 argumentos). Mapa grande chama de `0x4AE004`, minimapa de `0x4BABAF` |
+| `0x4482A0` | `(world, view, proj)` por pedaço do mapa. Longe: `0x5FD602`; perto: `0x5FE27F` e `0x5FE9B5`. 1 unidade = 8 blocos |
+| gc`+0x8006E4` | Mapa grande aberto |
+| gc`+0x1AC` / `+0x1B8` | Direção da câmera em graus (atual / alvo). Frente = (sen, -cos) |
+| gc`+0x800A50` | Semente do mundo |
+| `0x4A14C0` | Monta a lista de receitas. Estação: `0x4975B6`; tecla: `jmp` em `0x488BF9` |
+| `0x59CFF0` | `(item, receita*)` -> bool; `receita+0x118` = estação exigida |
+| `0x46EB80` | Troca a aba de uma InventoryWidget |
+| `0x4C5A00` / `0x4C60F0` | Rola uma InventoryWidget para baixo / cima |
+| `0x4D50A0` | Desenho da PreviewWidget: item em `+0x160`, equipados em lista `+0x174` |
+| `0x4A28C0` | Painel de um item; cada atributo chama um getter e depois `0x639B30` (texto) 2 vezes |
+| criatura `+0x68` / `+0x6C` | Ação (0x50 beber, 0x51 comer) e tempo em ms; `0x4C6B80(item)` = duração |
+
+A arma guarda só os cubos adicionados (32 espaços: x, y, z, material, nível). Os cubos do modelo
+base vêm de um `.cub` compartilhado, por isso não dá para movê-los por item.
+
+## Dificuldade, montaria, viagem rápida e venda
+
+| Endereço | O que é |
+|---|---|
+| `0x444DB0` | `Creature::MaxHP` (thiscall -> float). Usada ao criar o monstro, na barra de vida e na cura |
+| `0x595A60` | `(mundo, golpe, eventos, float)` aplica um golpe. Golpe: `+0` id de quem bate, `+8` id do alvo, `+0x10` valor |
+| mundo `+0xB8` | jogador local (nulo no mundo do servidor interno, que repassa os golpes nos jogadores) |
+| `0x59B180` | `(mundo, criatura, float)` sorteia e solta os itens; chamada única em `0x59622E` |
+| criatura `+0x60` | 0 jogador, 1 hostil, 5 pet |
+| criatura `+0x140` / `+0x141` | classe (1 a 4) / especialização |
+| criatura `+0x1198` | energia da montaria (0 a 1); só a água recarrega (`0x61D34F`) |
+| criatura `+0x1304` | moedas, em cobre (100 = prata, 10000 = ouro) |
+| `0x47DF5A` | viagem entre pedras de teleporte: trava `0x601CB0`, posição com z = 0, destrava `0x601E90` |
+| `0x4C76E0` | preço de venda de um item; venda na loja em `0x47CDF5` |
+| criatura `+0x418` | 9 itens equipados de `0x118` bytes |
+
+## Recorte da câmera (`loader/src/cutaway.cpp`)
+
+| Endereço | O que é |
+|---|---|
+| `0x6FEB50` | pixel shader (ps_3_0) do cenário, criaturas e objetos; criado em `0x447F1F` |
+| `0x6FD928` | vertex shader; TEXCOORD3 = câmera - ponto, em blocos |
+| `0x4B1D40` / `0x4B1E10` | matrizes de cada pedaço do terreno na cena / primeira chamada depois dos pedaços |
+| gc`+0x140` | posição da câmera (int64 x, y, z); gc`+0x1D8`/`+0x1E0` = MENOS x / y da câmera (somados a toda posição da cena) |
+| `0x5A35D0` | `(mundo, origem, direção, máximo, a, b)` -> distância. `a` = 0: até bater num bloco sólido; `a` = 1: quanto anda por dentro da pedra. `0x49C997` aproxima a câmera da parede, `0x49CB74` a tira de dentro dela |
+
+O shader alterado foi testado fora do jogo (Wine + D3D9): recorta só o que está na frente do jogador, dentro
+do círculo e acima dos pés.
+
+## Pets (`loader/src/pets.cpp`)
+
+| Endereço | O que é |
+|---|---|
+| jogador `+0x1020` / `+0x11C8` | item no espaço de pet (tipo `0x13`) / id do pet ativo |
+| pet `+0x198` | id do dono; `+0x13E4` = IA |
+| `0x60E470` | cria o pet do item equipado, dentro do ciclo do mundo |
+| `0x5EE7A0` | `(mundo, dono, pet)` liga a IA de seguir e defender e marca como pet ativo |
+| `0x60EAB1` | elimina qualquer outro pet do mesmo dono (consulta do dono em `0x60EABE`) |
+| `0x60DE55` | consulta do dono que torna um pet o ativo |
+| `0x61F97B`, `0x620F02` | com o dono montado (ação `0x6A`), prendem todo pet dele sob o jogador |
+| `0x42CB20` | IA das criaturas (edi = criatura); em `0x42CD68` o pet para se o dono está montado |
+| `0x4BB509` / `0x4BB610` | procura o pet ativo / desenha a cabeça dele no canto: `0x476660(gc, x, y, rotação, escala, modelo, 0)` |
+| `0x47B450` | `(gc, saída {página, índice})` = item sob o mouse no inventário aberto |
+| `0x444D60` | experiência para o próximo nível |
+
+## Aparência
+
+`resource1.dat` é a fonte da interface (TrueType comum). O mod a lê da instalação do jogador; ela não vai
+para o repositório. `0x484320(gc, 0x55)` = som de clique dos botões.
+| `0x48FB25`, `0x5968E8` | chamadas de `0x5A0BF0` (morte de um monstro: experiência do jogador e do pet ativo) |
+| `0x447B00` | sobe o nível de uma criatura |
+| jogador `+0x11DC` | páginas do inventário (vetores de 12 bytes; pilha de `0x11C` = quantidade + item) |
+| jogador `+0x11E8` / `+0x11EC` | quantidade / item preso ao cursor |
+| `0x46EBE0` | adiciona um item ao inventário |
+| `0x4C6350`, `0x4C64C0` | atualizam a janela do inventário |
+
+### Pets extras no save
+
+Espaços liberados nos níveis 5, 10 e 20 (`kSlotLevel`). Eles ficam no fim do blob do personagem, depois de
+tudo que o jogo grava, com a marca `CWEPETS1`. O leitor do jogo ignora bytes a mais, então o save abre sem o
+mod; mas o jogo original regrava sem essa parte, e os pets dos espaços extras se perdem.
+
+| Endereço | O que é |
+|---|---|
+| `0x487520` | salva `(gc, índice, criatura)`; também roda numa thread a cada 60 s |
+| `0x4876C3` / `0x4876FA` | destrava o mundo depois da cópia / serializa (`0x44D790`) |
+| `0x4806C0` / `0x480863` | carrega / lê o blob (`0x44BE40`) |
+| `0x482364` | personagem novo |
+
+## Craft: receita na tela
+
+| Endereço | O que é |
+|---|---|
+| BlueprintPreviewWidget (vtable `0x6FD364`) `+0x16C` | receita escolhida: item (`0x118` bytes), estação em `+0x284`, ingredientes em `+0x288` (vetor, `0x11C` cada) |
+| widget `+0x294` | GameController |
+| gc`+0x1000E7C` / `+0x1000F98` | cópia da receita / ingredientes. Só é preenchida quando a barra começa: não serve para contar antes do primeiro craft |
+
+## Medidas da interface do jogo (`loader/src/gameui.h`)
+
+Tamanho fixo em pixels, igual em qualquer resolução. Linha branca de 3 px com 3 px pretos por fora; canto cortado
+em 5 px (painel) ou 3 px (aba, espaço de item); botão sem corte; fundo preto a 67%; opções a cada 30 px com setas;
+botão sob o mouse em degradê cinza; aba ativa com moldura verde; fonte `resource1.dat` a 18 px. A caixa de opções
+tem 448 px de largura, no centro da tela.
+
+## Cidades e lugares do mundo (`loader/src/worldmap.cpp`)
+
+| Endereço | O que é |
+|---|---|
+| gc`+0x800D44` | mapa explorado (salvo em `map_<mundo>.db`, uma entrada por região de 64x64 zonas) |
+| `0x602440` | `(mapa, zonaX, zonaY)` -> zona (`0x34` bytes); `+0x30` bit 0 = jogador esteve perto, bit 1 = vista de longe |
+| `0x6023B0` | `(mapa, zonaX / 8, zonaY / 8)` -> lugar (`0x68` bytes), ou nulo se a região não foi carregada |
+| lugar `+0` / `+8` / `+0x10` | centro x, y (int64) e raio em blocos |
+| lugar `+0x18` / `+0x1C` / `+0x20` / `+0x24` | tipo (1 cidade, 3 floresta, 5 ruínas, 10 portal, 14 castelo/masmorra) / subtipo / semente do nome / nível |
+| `0x4E5590` | `(mundo + 0x30, saída, mundo, lugar)` escreve o nome (`std::wstring` do MSVC 2012, liberar com `0x68D66E`) |
+
+O jogo já desenha o ícone e o nome dos lugares visitados no mapa grande (`0x4C9680`).
+
+## Queda, montaria e alvo dos pets (`loader/src/difficulty.cpp`)
+
+| Endereço | O que é |
+|---|---|
+| `0x61C27F` | dano de queda, só no jogador local: tira parte da vida máxima e grava o golpe com `0x486290(lista, golpe)` em `0x61C418` |
+| `0x444FF0` | tempo de atordoamento em ms, chamado em `0x61C331` / `0x61C340`; vai para `+0x12C`. Atordoado, o jogador larga a ação atual e por isso desmontava |
+| jogador `+0x13AC` | `map<id, float>` das criaturas que ele acertou; o pet ataca a de maior valor (`0x42CD76`). `0x468AD0(map, &id)` = `operator[]` |
+| receita `+0x118` | estação exigida; 0 = nenhuma (poções) |
+
+## Classes e proficiência (`loader/src/proficiency.cpp`)
+
+| Endereço | O que é |
+|---|---|
+| `0x4C6F20` | `(item, classe)` -> bool: arma pelo subtipo (`+1`), armadura pelo material (`+0x0D`). Usada ao equipar (`0x43E487`) e no painel do item (`0x4A31D5`) |
+| criatura `+0x140` / `+0x141` | classe (1 guerreiro, 2 ranger, 3 mago, 4 ladino) / especialização |
+| criatura `+0x990` / `+0xAA8` | arma da esquerda (arco e besta ficam aqui) / da direita |
+| `0x4452A0` / `0x445020` | escolhem o golpe pela arma; `0x444520` / `0x444610` dizem se é magia. As quatro começam com "classe == 3?" |
+| `0x444D60` | experiência do próximo nível = `(1 - 1 / (1 + 0,05 * (nível - 1))) * 1000 + 50` |
+
+Subtipos de arma: 0 espada, 1 machado, 2 maça, 3 adaga, 4 punhos, 5 espada longa, 6 arco, 7 besta, 8 bumerangue,
+9 flecha, 10 cajado, 11 varinha, 12 bracelete, 13 escudo, 14 aljava, 15 espadão, 16 machadão, 17 marreta.
+
+A proficiência fica no save do personagem, com a marca `CWEPROF1`, logo antes da parte dos pets (`CWEPETS1`).
+
+## Objetos do mundo (fogueiras)
+
+| Endereço | O que é |
+|---|---|
+| zona `+0x0C/+0x10` | vetor de objetos, `0x188` bytes: tipo, `+8` posição, `+0x20` giro, `+0x24` tamanho |
+| tipos | `0x41` fogueira, `0x47` fornalha, `0x48` bigorna, `0x49` roca, `0x4A` tear, `0x4B` serra, `0x4C` bancada |
+| zona `+0xAC` | grade 32x32 (células de 8 blocos), cada uma uma lista {cabeça, tamanho}; nó: próximo, anterior, objeto, zonaX, zonaY, índice |
+| zona `+0x60/+0x64` | coordenadas da zona |
+| `0x58EAA0` / `0x5A0E00` / `0x5F4B50` | construtor do objeto / inclui no vetor / inclui na célula |
+| `0x5EDF83` | laço da geração que preenche a grade |
+
+A grade guarda ponteiros para dentro do vetor: sempre que ele cresce ou perde um item, todos os nós precisam ser corrigidos (`Regrid`). A mira (`0x498F59`), a colisão (`0x5AA7B1`) e a conferência de bancada perto do craft (`0x42F910`) usam a grade.
+
+## Eventos, aliados e modo estratégia
+
+| Endereço | O que é |
+|---|---|
+| criatura `+0x10..+0x1178` | dados simples da criatura (os mesmos do protocolo de rede): dá para copiar inteiro |
+| `+0x80` / `+0x178` / `+0x180` / `+0x184` | tamanho (3 floats) / multiplicador de vida / de dano / de armadura |
+| `+0x1168` | nome (16 letras) |
+| `+0x13A4` | `map<id, float>` de quem participou da luta contra a criatura; `0x5967F1` dá a morte a cada jogador que está nele |
+| `+0x13E4` | IA: `+4` lista de comportamentos. Um pet tem atacar (`0x42CB20`) e seguir (`0x43ACE0`, id do dono em `+8`; thiscall com 4 argumentos) |
+| `0x42CD68` | IA de ataque com a criatura em `edi` e o dono em `eax`: alvos no mapa `+0x13AC` do dono |
+| `0x43AD19` | a de seguir procura o dono pelo id |
+| gc `+0x1A4` / `+0x1AC` | inclinação (90 = nivelada, 180 = para baixo) e direção da câmera; `+0x1B0` / `+0x1B8` são as desejadas |
+
+Ordens: as duas partes da IA recebem uma cópia do jogador com outra posição e um mapa de alvos nosso (`allies.cpp`).
+Chefe e noite de caça não criam monstros: reforçam os que o jogo já colocou perto do jogador.
+
+## Habilidades nas teclas (`loader/src/abilities.cpp`)
+
+| Endereço | O que é |
+|---|---|
+| gc `+0x800814` | lista de ids das habilidades, refeita a cada quadro em `0x48B8BB`: botões do mouse (pela arma) e teclas 1 a 3 (pela classe). `0x48BD9E`: lista pronta |
+| gc `+4 + índice` | tecla apertada |
+| `0x49B640` | começa a habilidade pelo id, sem olhar a classe; `0x43E5A0(jogador, id)` diz se pode (mana, espera) |
+| jogador `+0x1150/+0x1154/+0x1158` | pontos na 1ª, 2ª e 3ª habilidade, os mesmos para todas as classes |
+| `0x594BF0` | `(mundo, texto, id)` chave do nome |
+| ids | `36 15 22 58 30` / `56 32 67 4F` / `66 65 64 63 31 60 61` (hexadecimal): guerreiro, arqueiro, mago, ladino em cada degrau |
+
+## Herói conduzido, câmera solta, teclas e luz (23/12)
+
+| Endereço | O que é |
+|---|---|
+| `0x76B040` | 1 = o jogador ignora as teclas e segue o caminho calculado (`0x498085`). Nada no jogo original liga isso |
+| `0x609480` | `(criatura, de, até, raio)` dá para ir em linha reta? |
+| `0x5A9F90` / `0x5AAAB0` / `0x5A7C90` / `0x5A7EB0` | busca de caminho (A*): começa / expande / monta o caminho / segue. Limite de 50 nós abertos |
+| `0x42EF10` | esquece o caminho da criatura |
+| criatura `+0x140C`, `+0x1428`, `+0x1440`, `+0x1460` | caminho, início, destino, nós abertos |
+| `0x6FD310` / `0x6FD868` | vtables dos comportamentos atacar / seguir |
+| gc `+0x158` | ponto para onde a câmera olha, antes do recuo (`0x49C782`) |
+| `0x499ED7` | começo do laço que escreve os nomes acima das criaturas |
+| `0x6FFDD0` | entrada da vtable com o tratador de teclas `0x47E1B0(tecla)`; ESC troca gc `+0x8008F2`, O chama `0x488D00` |
+| `0x4AF872` | alcance da lanterna = qualidade * 8 + 10 |
+| `0x4B5DB2` | desenha uma criatura; 6º argumento = cor da luz nela |
+
+O herói usa os mesmos dois comportamentos dos pets (`HeroTick` em `allies.cpp`): só no modo estratégia. A caminhada pelo mapa anda em linha reta com W e espaço: com a IA ficava lenta e cheia de voltas.
+O comportamento de seguir para uns 4 blocos antes e fica indo e voltando na velocidade do herói; por isso ele segue um ponto um pouco além e para ao chegar.
+A IA de ataque bebe poções da mochila quando a vida está baixa; para o herói a mochila fica escondida durante a chamada.
+
+Teclas lidas em `0x4C91EF`: gc `+0x14` e `+0x15` = Shift (andar devagar), gc `+0x0A` = botão do meio (rolar). O mod apaga o Shift e o entrega como botão do meio (`ShiftToRoll` em `dinput_hooks.cpp`).

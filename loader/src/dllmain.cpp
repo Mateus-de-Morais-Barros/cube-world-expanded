@@ -132,6 +132,18 @@ static void Init(HMODULE self) {
     InstallWindowHooks();
     InstallD3D9Hooks();
     InstallUiHooks();
+    InstallGameplayHooks();
+    InstallMovementHooks();
+    InstallMapHooks();
+    InstallDifficultyHooks();
+    InstallCutawayHooks();
+    InstallPetHooks();
+    InstallEvents();
+    InstallAllies();
+    InstallAbilities();
+    InstallStrategy();
+    InstallProficiencyHooks();
+    InstallWorldGenHooks();
     StartBackupThread();
     (void)self;
 }

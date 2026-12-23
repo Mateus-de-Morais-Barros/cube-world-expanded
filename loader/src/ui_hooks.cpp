@@ -19,32 +19,62 @@ namespace cwe {
 static const ULONG_PTR kImageBase = 0x400000;
 static const ULONG_PTR kVtOptions = 0x70330C;
 static const ULONG_PTR kVtCharStyle = 0x6FD0E4;
+static const ULONG_PTR kVtBlueprint = 0x6FD364;  // cube::BlueprintPreviewWidget (crafting)
 static const ULONG_PTR kFnCharApply = 0x42C080;
 static const ULONG_PTR kFnRaceNext = 0x42BAB0;
 
-typedef void(__attribute__((thiscall)) * Draw_t)(void*);
-typedef void(__attribute__((thiscall)) * Apply_t)(void*, int);
-typedef void(__attribute__((thiscall)) * Handler_t)(void*);
+typedef void(__thiscall * Draw_t)(void*);
+typedef void(__thiscall * Apply_t)(void*, int);
+typedef void(__thiscall * Handler_t)(void*);
 
 static ULONG_PTR g_delta = 0;  // ASLR: actual base - 0x400000
-static Draw_t o_OptionsDraw = nullptr, o_CharStyleDraw = nullptr;
-static unsigned g_frame = 0, g_optionsFrame = 0, g_charFrame = 0;
+// Hooks are __fastcall with an unused edx: same registers as __thiscall, and unlike
+// __thiscall it is accepted on free functions by both Visual Studio and MinGW.
+static Draw_t o_OptionsDraw = nullptr, o_CharStyleDraw = nullptr, o_BlueprintDraw = nullptr;
+static unsigned g_frame = 0, g_optionsFrame = 0, g_charFrame = 0, g_bpFrame = 0;
+static void* g_bpWidget = nullptr;
 static void* g_charWidget = nullptr;
 static bool g_ok = false;
 
 static ULONG_PTR Addr(ULONG_PTR va) { return va + g_delta; }
 
-static void __attribute__((thiscall)) Hook_OptionsDraw(void* self) {
+static void __fastcall Hook_OptionsDraw(void* self, void* /*edx*/) {
     g_optionsFrame = g_frame;
     o_OptionsDraw(self);
     OverlayEmbeddedDraw();  // our panel, before the game draws its mouse cursor
 }
 
-static void __attribute__((thiscall)) Hook_CharStyleDraw(void* self) {
+static void __fastcall Hook_CharStyleDraw(void* self, void* /*edx*/) {
     g_charFrame = g_frame;
     g_charWidget = self;
     o_CharStyleDraw(self);
     OverlayEmbeddedDraw();
+}
+
+static void __fastcall Hook_BlueprintDraw(void* self, void* /*edx*/) {
+    g_bpFrame = g_frame;
+    g_bpWidget = self;
+    o_BlueprintDraw(self);
+    OverlayEmbeddedDraw();
+}
+
+// Widget the game shows over the big map: our markers and menu go under the mouse cursor.
+static const ULONG_PTR kVtMapOverlay = 0x702FE4;
+static Draw_t o_MapOverlayDraw = nullptr;
+static void __fastcall Hook_MapOverlayDraw(void* self, void* /*edx*/) {
+    o_MapOverlayDraw(self);
+    if (BigMapVisible()) OverlayEmbeddedDraw();
+}
+
+// Item lists; the shop's one draws our "sell worse items" window.
+static const ULONG_PTR kVtInventory = 0x702BB4;
+static Draw_t o_InventoryDraw = nullptr;
+static void __fastcall Hook_InventoryDraw(void* self, void* /*edx*/) {
+    o_InventoryDraw(self);
+    auto gc = (char*)GameControllerPtr();
+    if (!gc) return;
+    if (self == *(void**)(gc + 0x80095C) && ShopOpen()) OverlayEmbeddedDraw();
+    if (self == *(void**)(gc + 0x800954) && InventoryOpen()) OverlayEmbeddedDraw();  // pet slots
 }
 
 static bool PatchSlot(ULONG_PTR vtable, int slot, void* fn, void** orig) {
@@ -71,12 +101,17 @@ void InstallUiHooks() {
     if (!CodeMatches()) { Log("Telas do jogo: exe diferente do esperado, ganchos desligados"); return; }
     bool a = PatchSlot(kVtOptions, 1, (void*)Hook_OptionsDraw, (void**)&o_OptionsDraw);
     bool b = PatchSlot(kVtCharStyle, 1, (void*)Hook_CharStyleDraw, (void**)&o_CharStyleDraw);
+    bool c = PatchSlot(kVtBlueprint, 1, (void*)Hook_BlueprintDraw, (void**)&o_BlueprintDraw);
+    PatchSlot(kVtMapOverlay, 1, (void*)Hook_MapOverlayDraw, (void**)&o_MapOverlayDraw);
+    PatchSlot(kVtInventory, 1, (void*)Hook_InventoryDraw, (void**)&o_InventoryDraw);
     g_ok = a && b;
-    Log("Telas do jogo: opcoes=%s criacao=%s", a ? "ok" : "FALHOU", b ? "ok" : "FALHOU");
+    Log("Telas do jogo: opcoes=%s criacao=%s craft=%s", a ? "ok" : "FALHOU", b ? "ok" : "FALHOU", c ? "ok" : "FALHOU");
 }
 
 void UiNewFrame() { ++g_frame; }
 bool GameOptionsVisible() { return g_ok && g_frame - g_optionsFrame <= 2; }
+bool CraftScreenVisible() { return g_ok && g_bpWidget && g_frame - g_bpFrame <= 2; }
+void* CraftWidget() { return g_bpWidget; }
 bool CharacterCreationVisible() { return g_ok && g_charWidget && g_frame - g_charFrame <= 2; }
 
 // Natural and fantasy hair colours (R, G, B).

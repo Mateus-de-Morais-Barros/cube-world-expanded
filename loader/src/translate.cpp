@@ -74,6 +74,9 @@ static bool LoadTable(const std::wstring& path, std::unordered_map<std::wstring,
     return true;
 }
 
+static std::wstring g_levelLabel = L"LVL ";
+const std::wstring& LevelLabel() { return g_levelLabel; }
+
 void ApplyTranslations() {
     const std::wstring& lang = Cfg().language;
     if (lang.empty() || lang == L"en") { Log("Traducao: desligada (idioma original)"); return; }
@@ -81,6 +84,7 @@ void ApplyTranslations() {
     std::unordered_map<std::string, std::string> ansi;
     std::wstring path = CweDir() + L"lang\\" + lang + L"\\ui.txt";
     if (!LoadTable(path, table, ansi)) { Log("Traducao: %s nao encontrado", Narrow(path).c_str()); return; }
+    { auto l = table.find(L"LVL "); if (l != table.end()) g_levelLabel = l->second; }
 
     auto base = (BYTE*)GetModuleHandleW(nullptr);
     auto nt = (IMAGE_NT_HEADERS*)(base + ((IMAGE_DOS_HEADER*)base)->e_lfanew);

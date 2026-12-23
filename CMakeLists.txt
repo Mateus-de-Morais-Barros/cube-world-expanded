@@ -40,6 +40,21 @@ add_library(cwe_loader SHARED
     loader/src/translate.cpp
     loader/src/gameoptions.cpp
     loader/src/ui_hooks.cpp
+    loader/src/gameplay.cpp
+    loader/src/movement.cpp
+    loader/src/worldmap.cpp
+    loader/src/difficulty.cpp
+    loader/src/cutaway.cpp
+    loader/src/pets.cpp
+    loader/src/proficiency.cpp
+    loader/src/campfire.cpp
+    loader/src/modsui.cpp
+    loader/src/events.cpp
+    loader/src/allies.cpp
+    loader/src/abilities.cpp
+    loader/src/strategy.cpp
+    loader/src/gamestyle.cpp
+    loader/src/worldgen.cpp
     loader/dinput8.def
     ${TP}/imgui/imgui.cpp
     ${TP}/imgui/imgui_draw.cpp
@@ -50,7 +65,7 @@ add_library(cwe_loader SHARED
 )
 set_target_properties(cwe_loader PROPERTIES OUTPUT_NAME dinput8 PREFIX "")
 target_include_directories(cwe_loader PRIVATE ${TP}/imgui ${TP}/stb)
-target_compile_definitions(cwe_loader PRIVATE IMGUI_DISABLE_OBSOLETE_FUNCTIONS)
+target_compile_definitions(cwe_loader PRIVATE IMGUI_DISABLE_OBSOLETE_FUNCTIONS ImDrawIdx=unsigned)
 target_link_libraries(cwe_loader PRIVATE user32 gdi32 shell32 imm32 dwmapi winmm)
 if(NOT MSVC)
     target_link_options(cwe_loader PRIVATE ${STATIC_FLAGS} -Wl,--enable-stdcall-fixup)

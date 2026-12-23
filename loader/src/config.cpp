@@ -47,6 +47,7 @@ static void WriteStr(const wchar_t* sec, const wchar_t* key, const std::wstring&
 static void WriteInt(const wchar_t* sec, const wchar_t* key, int v) {
     wchar_t b[32]; swprintf(b, 32, L"%d", v); WriteStr(sec, key, b);
 }
+static float Clamp(float v, float lo, float hi) { return v < lo ? lo : v > hi ? hi : v; }
 static void WriteFloat(const wchar_t* sec, const wchar_t* key, float v) {
     wchar_t b[32]; swprintf(b, 32, L"%.2f", v); WriteStr(sec, key, b);
 }
@@ -79,12 +80,68 @@ void ConfigLoad() {
     c.randomizeButton = ReadBool(L"Overlay", L"RandomizeButton", d.randomizeButton);
     c.randomButtonX   = ReadFloat(L"Overlay", L"RandomButtonX", d.randomButtonX);
     c.randomButtonY   = ReadFloat(L"Overlay", L"RandomButtonY", d.randomButtonY);
+    c.mobLevel        = ReadBool(L"Gameplay", L"MobLevel", d.mobLevel);
+    c.petFoodInfo     = ReadBool(L"Gameplay", L"PetFoodInfo", d.petFoodInfo);
+    c.craftQuantity   = ReadBool(L"Gameplay", L"CraftQuantity", d.craftQuantity);
+    c.craftMax        = ReadInt(L"Gameplay", L"CraftMax", d.craftMax);
+    c.cameraZoom      = ReadInt(L"Gameplay", L"CameraZoom", d.cameraZoom);
+    if (c.cameraZoom < 1) c.cameraZoom = 1;
+    if (c.cameraZoom > 50) c.cameraZoom = 50;
+    c.autoRunKey      = ReadName(L"Gameplay", L"AutoRunKey", d.autoRunKey);
+    c.windowsWhileMoving = ReadBool(L"Gameplay", L"WindowsWhileMoving", d.windowsWhileMoving);
+    c.itemCompare     = ReadBool(L"Gameplay", L"ItemCompare", d.itemCompare);
+    c.stationFilter   = ReadBool(L"Gameplay", L"StationFilter", d.stationFilter);
+    c.mobHealth       = Clamp(ReadFloat(L"Gameplay", L"MonsterHealth", d.mobHealth), 0.25f, 10.0f);
+    c.mobDamage       = Clamp(ReadFloat(L"Gameplay", L"MonsterDamage", d.mobDamage), 0.0f, 10.0f);
+    c.lootAmount      = Clamp(ReadFloat(L"Gameplay", L"LootAmount", d.lootAmount), 0.0f, 10.0f);
+    c.campfires       = ReadBool(L"Gameplay", L"Campfires", d.campfires);
+    c.campfireKey     = ReadName(L"Gameplay", L"CampfireKey", d.campfireKey);
+    c.contractsKey    = ReadName(L"Gameplay", L"ContractsKey", d.contractsKey);
+    c.huntNight       = ReadBool(L"Gameplay", L"HuntNight", d.huntNight);
+    c.huntNightChance = ReadInt(L"Gameplay", L"HuntNightChance", d.huntNightChance);
+    c.bossMinutes     = ReadInt(L"Gameplay", L"BossMinutes", d.bossMinutes);
+    c.path            = ReadInt(L"Gameplay", L"Path", d.path);
+    c.pathKey         = ReadName(L"Gameplay", L"PathKey", d.pathKey);
+    c.strategyKey     = ReadName(L"Gameplay", L"StrategyKey", d.strategyKey);
+    c.lanternRange    = ReadInt(L"Gameplay", L"LanternRange", d.lanternRange);
+    c.freeClasses     = ReadBool(L"Gameplay", L"FreeClasses", d.freeClasses);
+    c.proficiency     = ReadBool(L"Gameplay", L"Proficiency", d.proficiency);
+    c.proficiencyBonus = ReadFloat(L"Gameplay", L"ProficiencyBonus", d.proficiencyBonus);
+    c.petsDefend      = ReadBool(L"Gameplay", L"PetsDefend", d.petsDefend);
+    c.mountEnergy     = ReadInt(L"Gameplay", L"MountEnergy", d.mountEnergy);
+    c.deathMarker     = ReadBool(L"Gameplay", L"DeathMarker", d.deathMarker);
+    c.sellWorse       = ReadBool(L"Gameplay", L"SellWorseButton", d.sellWorse);
+    c.travelCost      = ReadInt(L"Gameplay", L"FastTravelCost", d.travelCost);
+    if (c.travelCost < 0) c.travelCost = 0;
+    c.cutaway         = ReadBool(L"Gameplay", L"SeeThroughWalls", d.cutaway);
+    c.cutawaySize     = ReadInt(L"Gameplay", L"SeeThroughSize", d.cutawaySize);
+    if (c.cutawaySize < 5) c.cutawaySize = 5;
+    if (c.cutawaySize > 50) c.cutawaySize = 50;
+    c.timeSpeed       = ReadInt(L"Gameplay", L"TimeSpeed", d.timeSpeed);
+    if (c.timeSpeed < 1) c.timeSpeed = 1;
+    if (c.timeSpeed > 100) c.timeSpeed = 100;
 
     c.screenshotKey = ReadKey(L"Screenshots", L"Key", d.screenshotKey);
 
     c.backupOnStart     = ReadBool(L"Saves", L"BackupOnStart", d.backupOnStart);
     c.backupIntervalMin = ReadInt(L"Saves", L"BackupIntervalMinutes", d.backupIntervalMin);
     c.backupKeep        = ReadInt(L"Saves", L"KeepBackups", d.backupKeep);
+
+    c.resourceClusters  = ReadBool(L"WorldGen", L"ResourceClusters", d.resourceClusters);
+    c.clusterChance     = ReadInt(L"WorldGen", L"ClusterChance", d.clusterChance);
+    if (c.clusterChance < 0) c.clusterChance = 0;
+    if (c.clusterChance > 100) c.clusterChance = 100;
+    c.clusterMin        = ReadInt(L"WorldGen", L"ClusterMin", d.clusterMin);
+    if (c.clusterMin < 1) c.clusterMin = 1;
+    if (c.clusterMin > 12) c.clusterMin = 12;
+    c.clusterMax        = ReadInt(L"WorldGen", L"ClusterMax", d.clusterMax);
+    if (c.clusterMax < c.clusterMin) c.clusterMax = c.clusterMin;
+    if (c.clusterMax > 12) c.clusterMax = 12;
+    c.clusterRadius     = ReadInt(L"WorldGen", L"ClusterRadius", d.clusterRadius);
+    if (c.clusterRadius < 2) c.clusterRadius = 2;
+    if (c.clusterRadius > 16) c.clusterRadius = 16;
+    c.clusterBushes     = ReadBool(L"WorldGen", L"ClusterBushes", d.clusterBushes);
+    c.clusterOres       = ReadBool(L"WorldGen", L"ClusterOres", d.clusterOres);
 
     c.language = ReadStr(L"Language", L"Language", d.language);
 
@@ -132,9 +189,44 @@ void ConfigSave() {
     WriteFloat(L"Overlay", L"UIScale", c.uiScale);
     WriteInt(L"Overlay", L"PanelInGameOptions", c.optionsPanel);
     WriteInt(L"Overlay", L"RandomizeButton", c.randomizeButton);
+    WriteInt(L"Gameplay", L"MobLevel", c.mobLevel);
+    WriteInt(L"Gameplay", L"PetFoodInfo", c.petFoodInfo);
+    WriteInt(L"Gameplay", L"CraftQuantity", c.craftQuantity);
+    WriteInt(L"Gameplay", L"CraftMax", c.craftMax);
+    WriteInt(L"Gameplay", L"CameraZoom", c.cameraZoom);
+    WriteInt(L"Gameplay", L"WindowsWhileMoving", c.windowsWhileMoving);
+    WriteInt(L"Gameplay", L"ItemCompare", c.itemCompare);
+    WriteInt(L"Gameplay", L"StationFilter", c.stationFilter);
+    WriteFloat(L"Gameplay", L"MonsterHealth", c.mobHealth);
+    WriteFloat(L"Gameplay", L"MonsterDamage", c.mobDamage);
+    WriteFloat(L"Gameplay", L"LootAmount", c.lootAmount);
+    WriteInt(L"Gameplay", L"Campfires", c.campfires);
+    WriteInt(L"Gameplay", L"HuntNight", c.huntNight);
+    WriteInt(L"Gameplay", L"HuntNightChance", c.huntNightChance);
+    WriteInt(L"Gameplay", L"BossMinutes", c.bossMinutes);
+    WriteInt(L"Gameplay", L"Path", c.path);
+    WriteInt(L"Gameplay", L"LanternRange", c.lanternRange);
+    WriteInt(L"Gameplay", L"FreeClasses", c.freeClasses);
+    WriteInt(L"Gameplay", L"Proficiency", c.proficiency);
+    WriteFloat(L"Gameplay", L"ProficiencyBonus", c.proficiencyBonus);
+    WriteInt(L"Gameplay", L"PetsDefend", c.petsDefend);
+    WriteInt(L"Gameplay", L"MountEnergy", c.mountEnergy);
+    WriteInt(L"Gameplay", L"DeathMarker", c.deathMarker);
+    WriteInt(L"Gameplay", L"SellWorseButton", c.sellWorse);
+    WriteInt(L"Gameplay", L"FastTravelCost", c.travelCost);
+    WriteInt(L"Gameplay", L"SeeThroughWalls", c.cutaway);
+    WriteInt(L"Gameplay", L"SeeThroughSize", c.cutawaySize);
+    WriteInt(L"Gameplay", L"TimeSpeed", c.timeSpeed);
     WriteInt(L"Saves", L"BackupOnStart", c.backupOnStart);
     WriteInt(L"Saves", L"BackupIntervalMinutes", c.backupIntervalMin);
     WriteInt(L"Saves", L"KeepBackups", c.backupKeep);
+    WriteInt(L"WorldGen", L"ResourceClusters", c.resourceClusters);
+    WriteInt(L"WorldGen", L"ClusterChance", c.clusterChance);
+    WriteInt(L"WorldGen", L"ClusterMin", c.clusterMin);
+    WriteInt(L"WorldGen", L"ClusterMax", c.clusterMax);
+    WriteInt(L"WorldGen", L"ClusterRadius", c.clusterRadius);
+    WriteInt(L"WorldGen", L"ClusterBushes", c.clusterBushes);
+    WriteInt(L"WorldGen", L"ClusterOres", c.clusterOres);
     WriteStr(L"Language", L"Language", c.language);
     WriteInt(L"Controller", L"Enabled", c.controller);
     WriteFloat(L"Controller", L"Deadzone", c.stickDeadzone);

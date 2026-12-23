@@ -174,7 +174,7 @@ static BOOL WINAPI Hook_ClientToScreen(HWND hwnd, LPPOINT p) {
 }
 
 static BOOL WINAPI Hook_SetCursorPos(int x, int y) {
-    if (MenuOpen()) return TRUE;  // let the mouse move freely while our menu is open
+    if (MenuOpen() || StrategyOn()) return TRUE;  // let the mouse move freely while our menu is open
     return o_SetCursorPos(x, y);
 }
 

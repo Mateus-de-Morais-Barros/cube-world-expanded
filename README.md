@@ -1,40 +1,94 @@
 # Cube World Expanded
 
-Modernização e melhorias para o **Cube World alpha** (build de 20/07/2013), feitas sem
-distribuir nenhum arquivo do jogo. Você usa a sua cópia do alpha; o instalador cria uma
-versão modificada numa pasta nova e a original fica intacta.
+**O Cube World alpha de 2013, modernizado e com muita coisa nova.** Grupo de aliados, modo
+estratégia, eventos, fogueiras, viagem rápida, português do Brasil e tela cheia de verdade.
 
-## O que já funciona
+O jogo **não vem junto**: você usa a sua cópia do alpha. O instalador cria uma versão modificada
+em outra pasta e a original fica intacta.
 
-| Melhoria | Como usar |
+![Modo estratégia: câmera de cima e ordens para o grupo](docs/img/estrategia.jpg)
+
+| | |
 |---|---|
-| Tela cheia sem borda (Alt+Tab instantâneo, segundo monitor livre) | Ligada por padrão |
-| Imagem nítida em telas com escala do Windows acima de 100% | Ligada por padrão |
-| VSync, limite de FPS extra, antisserrilhado (MSAA) e filtro anisotrópico | Menu F9 → Vídeo |
-| Distância de visão além dos 100% do menu do jogo (experimental) | Menu F9 → Vídeo |
-| FPS máximo do jogo acima de 111 (monitores 144 Hz+) | Menu F9 → Vídeo |
-| Painel do CWE abre sozinho ao lado das Opções do jogo | Opções do jogo (ou F9 em qualquer tela) |
-| Botão ALEATÓRIO na criação de personagem | Criar personagem |
-| Contador de FPS com gráfico de tempo de quadro | Menu F9 → Vídeo / Info |
-| Capturas de tela em PNG | F12 → pasta `Screenshots` |
-| Backup automático dos saves (ao abrir e a cada 10 min) | Menu F9 → Saves |
-| Suporte a controle de Xbox (XInput) | Plugue e jogue; botões no `cwe.ini` |
-| Jogo inteiro em português do Brasil (menus, itens, criaturas, missões) | Menu F9 → Idioma |
-| DXVK opcional (Direct3D 9 sobre Vulkan) | Pergunta no instalador |
-| Arquivo de diagnóstico quando o jogo trava (`cwe\crashes`) | Automático |
-| Base para trocar modelos, sons e ícones do jogo | `assets/overrides` |
+| ![Grupo com pets e contratados](docs/img/grupo.jpg) | ![Mapa com viagem rápida](docs/img/mapa.jpg) |
+| **Grupo**: até 4 pets e 4 contratados lutando com você | **Mapa**: viaje, caminhe até um ponto ou marque lugares |
+| ![Painel do mod](docs/img/painel.jpg) | ![Inventário com espaços extras de pet](docs/img/inventario.jpg) |
+| **Painel**: tudo se ajusta dentro do jogo | **Inventário**: espaços extras de pet nos níveis 5, 10 e 20 |
 
-## Instalar (jogador)
+## Instalar
 
-1. Baixe o pacote `CubeWorldExpanded` (ou compile, veja abaixo).
-2. Rode `cwe-install.exe` e responda: onde está o Cube World original e onde criar a versão modificada.
-3. Abra `Cube World Expanded\Cube.exe` (o instalador também cria um atalho na área de trabalho).
-4. No jogo, aperte **F9** para abrir o menu do Cube World Expanded.
+1. Tenha a sua cópia do **Cube World alpha** (build de 20/07/2013).
+2. Baixe o `CubeWorldExpanded.zip` em [Releases](../../releases) e extraia. Sem versão publicada ainda? Veja [Compilar](#compilar).
+3. Rode o `cwe-install.exe` e informe onde está o jogo original.
+4. Abra o jogo pelo atalho criado na área de trabalho e aperte **F9**.
 
-Para desinstalar, apague a pasta `Cube World Expanded`. Para atualizar, rode o instalador
-novo apontando para a mesma pasta: saves, `cwe.ini` e backups são mantidos.
+**Atualizar:** rode o instalador novo na mesma pasta. Saves, configurações e backups ficam.
+**Desinstalar:** apague a pasta `Cube World Expanded`.
 
-Linha de comando (sem perguntas):
+## Teclas
+
+| Tecla | O que faz |
+|---|---|
+| **F9** | Painel do mod |
+| **J** | Contratos, eventos, caminhos e contratados |
+| **N** | Modo estratégia |
+| **G** | Montar fogueira; perto dela, cozinhar; segurando, desmontar |
+| **H** | Poder do invocador ou do necromante |
+| **Z** | Andar sozinho para a frente |
+| **Shift** ou botão do meio | Rolar |
+| **ESC** | Menu do jogo; fecha o painel e o modo estratégia |
+| **Botão direito no mapa** | Viajar, caminhar até o ponto ou marcar |
+| **F12** | Captura de tela |
+
+F9, F12, J, N, G, H e Z podem ser trocadas no `cwe.ini`.
+
+## O que o mod traz
+
+### Grupo e combate
+- **Mais pets:** espaços extras nos níveis 5, 10 e 20. Todos seguem, lutam e ganham experiência.
+- **Pets que defendem:** eles atacam quem bate em você.
+- **Contratados:** até 4 aliados (guerreiro, arqueiro, mago, ladino) no seu nível.
+- **Invocador:** chama espíritos dos seus pets por 60 segundos.
+- **Necromante:** o que você derrota se ergue e luta do seu lado por 90 segundos.
+- **Modo estratégia:** câmera livre vista de cima. Selecione com o botão esquerdo, mande com o direito.
+
+### Classes
+- **Itens livres:** qualquer classe usa qualquer arma e armadura, sem perder força.
+- **Proficiência:** usar um tipo de item dá bônus nele. Só soma, nunca tira.
+- **Habilidades livres:** as habilidades de qualquer classe nas teclas 1 a 4.
+
+### Mundo
+- **Contratos:** derrote certos monstros por moedas e um item.
+- **Noite de caça:** em algumas noites os monstros ficam mais fortes e valem o dobro.
+- **Chefe errante:** aparece no mapa, até 10 níveis acima do seu.
+- **Fogueiras:** monte com madeira, cozinhe nelas e viaje até elas.
+- **Recursos em grupo:** plantas e minérios nascem próximos uns dos outros.
+- **Dificuldade:** ajuste vida e dano dos monstros e a quantidade de itens.
+
+### Conforto
+- **Mapa:** viagem rápida para cidades e fogueiras, pontos marcados, caminhada automática e lugar da última morte.
+- **Craft em quantidade:** faça até 99 itens de uma vez.
+- **Informações:** nível do monstro, qual pet cada comida doma e comparação com o item equipado.
+- **Loja:** venda de uma vez os itens piores que os seus.
+- **Câmera:** até 50 vezes mais longe, e o cenário some quando esconde o personagem.
+- **Lanterna:** o dobro do alcance, ajustável até 4 vezes.
+- **Tempo:** espere até uma hora do dia ou acelere o relógio.
+- **Montaria:** a energia recarrega sozinha, e você não cai dela em quedas.
+- **Personagem aleatório:** um botão na tela de criação.
+
+### Técnica
+- **Tela:** tela cheia sem borda, imagem nítida com escala do Windows, VSync, MSAA e filtro anisotrópico.
+- **Desempenho:** mais de 111 FPS, distância de visão maior e DXVK opcional.
+- **Português do Brasil** em menus, itens, criaturas e missões.
+- **Backup automático** dos saves, ao abrir e a cada 10 minutos.
+- **Controle de Xbox** (XInput), com botões configuráveis.
+
+Quase tudo liga e desliga no painel **F9** ou no `cwe.ini`.
+
+> **Atenção com os pets extras:** abrir e salvar o personagem no jogo *sem* o mod apaga os pets
+> dos espaços extras. Use sempre a versão modificada com ele.
+
+## Instalar pela linha de comando
 
 ```
 cwe-install.exe --game "C:\Jogos\Cube World" --dest "C:\Jogos\Cube World Expanded" --dxvk --yes
@@ -84,7 +138,10 @@ sudo apt install mingw-w64 cmake
 ./build.sh
 ```
 
-Os dois geram `dist/CubeWorldExpanded/` com `cwe-install.exe`, `files\dinput8.dll`,
+O GitHub também compila cada envio sozinho (aba **Actions**); uma tag como `v0.2.0` publica o
+pacote pronto em **Releases**.
+
+Os dois comandos geram `dist/CubeWorldExpanded/` com `cwe-install.exe`, `files\dinput8.dll`,
 `files\cwe.ini` e `assets\`.
 
 ## Estrutura
@@ -94,7 +151,7 @@ loader/      dinput8.dll: ganchos, menu (Dear ImGui), controle, capturas, backup
 installer/   cwe-install.exe: confere, copia, monta idiomas e assets
 assets/      cwe.ini padrão, idiomas (lang/) e assets substituídos (overrides/)
 tools/       scripts Python: extrair/empacotar .db, achar textos no exe, gerar tradução
-docs/        arquitetura, engenharia reversa e planos
+docs/        arquitetura, engenharia reversa e imagens 
 third_party/ Dear ImGui (MIT), stb_image_write (domínio público), SQLite (domínio público)
 ```
 

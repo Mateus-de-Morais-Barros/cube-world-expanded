@@ -48,34 +48,86 @@ static void RefreshPad() {
     if (!g_pad.connected) g_accX = g_accY = 0;
 }
 
+static bool g_autoRun = false;
+bool AutoRunActive() { return g_autoRun; }
+
+// Toggle key and cancelling (W/S), then keeps W pressed for the game. Runs on every keyboard
+// read, after the gamepad was merged in, so the toggle can also be bound to a pad button.
+static void AutoRun(BYTE* keys, bool acceptKeys) {
+    const int W = 0x11, S = 0x1F;
+    static bool wasToggle = false, wasMove = false;
+    int key = KeyNameToDik(Cfg().autoRunKey);
+    bool toggle = key > 0 && key < 256 && (keys[key] & 0x80);
+    bool move = ((keys[W] | keys[S]) & 0x80) != 0;
+    if (acceptKeys && !TypingInGame()) {
+        if (g_autoRun && move && !wasMove) g_autoRun = false;
+        if (toggle && !wasToggle) {
+            g_autoRun = !g_autoRun;
+            OverlaySetStatus(g_autoRun ? "Andar sozinho: ligado" : "Andar sozinho: desligado");
+        }
+    }
+    wasToggle = toggle;
+    wasMove = move;
+    if (key <= 0) g_autoRun = false;
+    // Walking to a point of the map: any movement key takes the control back.
+    double tx, ty;
+    if (WalkTarget(&tx, &ty)) {
+        const int A = 0x1E, D = 0x20, SPACE = 0x39;
+        if (acceptKeys && !TypingInGame() && ((keys[W] | keys[S] | keys[A] | keys[D]) & 0x80)) {
+            StopWalking("Caminhada cancelada");
+        } else {
+            g_autoRun = false;
+            keys[W] |= 0x80;
+            if (WalkJump()) keys[SPACE] |= 0x80;
+        }
+    }
+    if (g_autoRun) keys[W] |= 0x80;
+}
+
+// Shift made the character walk slowly; now it rolls, like the middle button. The game reads the
+// keyboard and then the mouse, once per frame each (0x4C91EF, 0x4C92CA). Not while typing, nor
+// with the cursor on the screen (Shift + right click puts a pet in a slot).
+static bool g_shiftRoll = false;
+static void ShiftToRoll(BYTE* keys) {
+    const int SHIFT = 0x2A;
+    typedef bool(__thiscall * CursorShown_t)(void* gc);
+    void* gc = GameControllerPtr();
+    g_shiftRoll = (keys[SHIFT] & 0x80) && gc && !TypingInGame() && !(*(CursorShown_t**)gc)[1](gc);
+    keys[SHIFT] = 0;
+}
+
 static HRESULT STDMETHODCALLTYPE Hook_GetState(void* dev, DWORD size, LPVOID data) {
     HRESULT hr = o_GetState(dev, size, data);
     DevInfo* info = Find(dev);
     if (info) info->usesState = true;
+    bool keyboard = info && info->kind == KIND_KEYBOARD && data && size >= 256;
     if (MenuOpen()) {
         if (data) memset(data, 0, size);
+        if (keyboard) AutoRun((BYTE*)data, false);  // keep walking while the menu is open
         return DI_OK;
     }
+    if (StrategyOn() && data && info && (info->kind == KIND_MOUSE || info->kind == KIND_KEYBOARD)) { memset(data, 0, size); return DI_OK; }
     if (FAILED(hr) || !info || !data) return hr;
     // Clicks on our panel/buttons inside the game's screens must not reach the game.
     if (info->kind == KIND_MOUSE && size >= sizeof(DIMOUSESTATE) && OverlayWantsMouse()) {
         auto ms = (DIMOUSESTATE*)data;
         for (int b = 0; b < 4; ++b) ms->rgbButtons[b] = 0;
     }
-    if (!Cfg().controller) return hr;
-    RefreshPad();
-    if (!g_pad.connected) return hr;
-
-    if (info->kind == KIND_KEYBOARD && size >= 256) {
-        auto keys = (BYTE*)data;
-        for (int i = 0; i < 256; ++i) if (g_pad.keys[i]) keys[i] |= 0x80;
-    } else if (info->kind == KIND_MOUSE && size >= sizeof(DIMOUSESTATE)) {
-        auto ms = (DIMOUSESTATE*)data;
-        long dx = (long)g_accX, dy = (long)g_accY;  // keep the fraction for the next frame
-        ms->lX += dx; ms->lY += dy;
-        g_accX -= dx; g_accY -= dy;
-        for (int b = 0; b < 3; ++b) if (g_pad.mouseBtn[b]) ms->rgbButtons[b] |= 0x80;
+    if (Cfg().controller) {
+        RefreshPad();
+        if (g_pad.connected && keyboard) {
+            auto keys = (BYTE*)data;
+            for (int i = 0; i < 256; ++i) if (g_pad.keys[i]) keys[i] |= 0x80;
+        } else if (g_pad.connected && info->kind == KIND_MOUSE && size >= sizeof(DIMOUSESTATE)) {
+            auto ms = (DIMOUSESTATE*)data;
+            long dx = (long)g_accX, dy = (long)g_accY;  // keep the fraction for the next frame
+            ms->lX += dx; ms->lY += dy;
+            g_accX -= dx; g_accY -= dy;
+            for (int b = 0; b < 3; ++b) if (g_pad.mouseBtn[b]) ms->rgbButtons[b] |= 0x80;
+        }
     }
+    if (keyboard) { AutoRun((BYTE*)data, true); ShiftToRoll((BYTE*)data); }
+    if (g_shiftRoll && info->kind == KIND_MOUSE && size >= sizeof(DIMOUSESTATE)) ((DIMOUSESTATE*)data)->rgbButtons[2] |= 0x80;
     return hr;
 }
 
@@ -83,7 +135,7 @@ static HRESULT STDMETHODCALLTYPE Hook_GetData(void* dev, DWORD objSize, LPDIDEVI
     HRESULT hr = o_GetData(dev, objSize, data, inOut, flags);
     DevInfo* info = Find(dev);
     if (info) info->usesData = true;
-    if (MenuOpen() && inOut) {
+    if ((MenuOpen() || (StrategyOn() && info && (info->kind == KIND_MOUSE || info->kind == KIND_KEYBOARD))) && inOut) {
         *inOut = 0;  // drop buffered events while the menu is open
         return DI_OK;
     }
@@ -92,7 +144,7 @@ static HRESULT STDMETHODCALLTYPE Hook_GetData(void* dev, DWORD objSize, LPDIDEVI
 
 static HRESULT STDMETHODCALLTYPE Hook_Acquire(void* dev) {
     DevInfo* info = Find(dev);
-    if (MenuOpen() && info && info->kind == KIND_MOUSE && (info->coop & DISCL_EXCLUSIVE)) return DI_OK;
+    if ((MenuOpen() || StrategyOn()) && info && info->kind == KIND_MOUSE && (info->coop & DISCL_EXCLUSIVE)) return DI_OK;
     return o_Acquire(dev);
 }
 
