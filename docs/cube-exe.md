@@ -412,3 +412,38 @@ Teclas lidas em `0x4C91EF`: gc `+0x14` e `+0x15` = Shift (andar devagar), gc `+0
 | `0x471B60` | desenha os cubos adicionados a um item (`ebx` = item); cor em `0x471CC7`, de `0x4C7250(saída, material, luz, alfa)` |
 | `0x58B470` | cor dos cubos adicionados, na bancada. gc `+0x8008F4` `+0x160` = item editado; gc `+0x8008DC` = janela |
 | `0x4EC400` | (this = gc `+0x300`, item) -> modelo; `+0x34` vértices de 8 bytes (posição, D3DCOLOR), `+0x3C` quantos |
+
+## Construções e poder (24/12)
+
+Todo objeto do mundo pode ser incluído como a fogueira; usar, dormir e o "Requer ..." das receitas ficam por conta do jogo. Tipo e tamanho (`+0x24`, medidos nas cidades):
+`0x13` cama 2x3x1, `0x41` fogueira 2.4x2.4x0.5, `0x47` fornalha 3x3x6, `0x48` bigorna 1x1x1, `0x49` roca 1.5x1.5x1, `0x4A` tear 1.5x1.5x3, `0x4B` serra 1.5x1.5x1, `0x4C` bancada 1.8x1.8x1.2, `0x4D` bancada de armas 1.8x1.8x1.2.
+Outros: `0x01` porta, `0x0D` a `0x0F` mesas, `0x10` a `0x12` bancos, `0x14` criado-mudo, `0x18` barril, `0x19` caixote, `0x1D` armário, `0x20` a `0x22` estantes, `0x2E` a `0x30` floreiras, `0x31` poste, `0x32` poste de fogo, `0x34` a `0x37` cercas, `0x38` a `0x3F` vasos, `0x42` barraca, `0x45` saco de dormir.
+
+| Endereço | O que é |
+|---|---|
+| `0x445F10` | (criatura) -> poder, o número da ficha |
+| `0x4C76A0` | (item) -> poder do item |
+| `0x49D4AC` / `0x49D47C` | tabela tipo do objeto (menos 1) -> aviso "[R] ..." |
+
+## Raridade e valor do item (24/12)
+
+- Item: `+0x0C` raridade (0 branco, 1 verde, 2 azul, 3 roxo, 4 amarelo; cor em `0x4C7D20`), `+0x10` nível, `+0x114` quantidade de cubos.
+- O poder (`0x4C76A0`) só olha o nível. A raridade entra nos atributos (`0x445F60`), então um item de poder menor pode ser melhor.
+- Atributos (`float __thiscall(item)`): `0x4C7F60` dano, `0x4C70B0` vida, `0x4C6A90` armadura, `0x4C7AF0` resistência, `0x4C7C00`, `0x4C6BA0`, `0x4C78C0` (crítico, velocidade, regeneração).
+- Loja: `SaleList` em `gameplay.cpp` compara com o equipado; os itens guardados à mão ficam em `cwe\kept.txt`.
+
+## Asa delta (`loader/src/glider.cpp`, 24/12)
+
+| Endereço | O que é |
+|---|---|
+| criatura `+0x28` / `+0x2C` / `+0x30` | inclinação, rolagem e direção do corpo em graus (direção = câmera - 180) |
+| criatura `+0x34` / `+0x40` | velocidade / aceleração (3 floats, blocos por segundo) |
+| criatura `+0x5C` | contato: 1 chão, 2 água, 4 parede |
+| criatura `+0x124` | estado (word): 1 escalando, 0x10 asa delta aberta, 0x40 ESPAÇO segurado no voo |
+| criatura `+0x1194` | estamina (0 a 1); no voo com 0x40 gasta 0,0002 por ms, 5 s ao todo |
+| criatura `+0x1138` a `+0x114C` | níveis: domar, montar, escalar, asa delta, nadar, barco |
+| gc `+0x12` | ESPAÇO segurado |
+| `0x43F770(nível)` | velocidade da asa delta / 6: `1,5 + 3 x (1 - 1/(1 + 0,1 n))`. Nível 1 = 10,6, nível 10 = 18 |
+| `0x446AA0(nível)` | multiplicador da montaria sobre os 11,8 da corrida: `2 - 1/(1 + 0,1 n)`. Nível 10 = 17,7 |
+| `0x61947F` | chamada que limita a velocidade horizontal no voo (gancho) |
+| `0x61AC80` | bater de frente numa parede a mais de 8 blocos/s fecha a asa delta e atordoa |

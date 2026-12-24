@@ -38,17 +38,16 @@ static int KeyEvent(const std::string& name, bool hold = false) {
 
 void ModsUpdate(bool focused) {  // once per frame, outside the world update
     CampfireUpdate();
+    BuildUpdate(focused);
     TrainerUpdate();
     StrategyUpdate(focused);
     bool accept = focused && !MenuOpen() && !TypingInGame() && InWorld();
-    int fire = KeyEvent(Cfg().campfireKey, true);
     if (KeyEvent(Cfg().contractsKey)) {
         if (accept) OpenExpansion();
         else if (focused && MenuOpen() && !ImGui::GetIO().WantTextInput) CloseMenu();
     }
     if (KeyEvent(Cfg().strategyKey) && accept) StrategyToggle();
     if (KeyEvent(Cfg().pathKey) && accept) PathPower();
-    if (fire && accept) CampfireKey(fire == 2);
 }
 
 bool ModsVisible() {
@@ -173,11 +172,9 @@ bool ModsTab() {
 
     ui::Heading("Exploração");
     changed |= ui::Int("Alcance da lanterna", &c.lanternRange, 1, 4, 1, "%dx");
-    ui::Heading("Fogueiras");
-    changed |= ui::Toggle("Montar fogueiras", &c.campfires);
-    snprintf(text, sizeof(text), "Tecla %s: monta uma fogueira à sua frente (5 Wood Log e 2 Plant Fiber). Perto dela, a mesma tecla "
-             "abre a cozinha; segurando, desmonta e devolve 3 toras. Aparece no mapa grande e dá para viajar até ela.", c.campfireKey.c_str());
-    ui::Hint(text);
+    ui::Heading("Construções");
+    changed |= ui::Toggle("Construir", &c.campfires);
+    ui::Hint("Abra a criação de itens (C): o painel à direita tem fogueira, cama e estações. Escolha o lugar e clique. Fogueiras e camas aparecem no mapa grande e dá para viajar até elas.");
     return changed;
 }
 

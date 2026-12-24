@@ -129,7 +129,7 @@ static void SetMenu(bool open) {
 
 static bool PanelVisible() { return Cfg().optionsPanel && GameOptionsVisible(); }
 static bool RandomButtonVisible() { return Cfg().randomizeButton && CharacterCreationVisible(); }
-static bool CraftSelectorVisible() { return Cfg().craftQuantity && CraftScreenVisible(); }
+static bool CraftSelectorVisible() { return (Cfg().craftQuantity || Cfg().campfires) && CraftScreenVisible(); }
 static bool ShopButtonVisible() { return Cfg().sellWorse && ShopOpen(); }
 static bool AnyEmbedded() { return PanelVisible() || RandomButtonVisible() || CraftSelectorVisible() || ShopButtonVisible() || InventoryOpen() || BigMapVisible() || TrainerVisible(); }
 
@@ -330,11 +330,14 @@ static void SectionDifficulty() {
     if (ui::Float("Itens que eles soltam", &c.lootAmount, 0.0f, 10.0f, 0.25f, "%.2fx")) g_dirty = true;
     const char* mount[] = { "Regra do jogo", "Recarrega sozinha", "Ilimitada" };
     if (ui::Choice("Energia da montaria", &c.mountEnergy, mount, 3)) g_dirty = true;
+    if (ui::Toggle("Asa delta livre", &c.freeGlider)) g_dirty = true;
+    ui::Hint("Voa para onde a câmera aponta: descer ganha velocidade, subir gasta. Segure ESPAÇO para acelerar, até para cima, gastando estamina. S freia.");
+    if (c.freeGlider && ui::Float("Aceleração da asa delta", &c.gliderBoost, 1.0f, 4.0f, 0.25f, "%.2fx")) g_dirty = true;
     if (ui::Int("Custo da viagem rápida", &c.travelCost, 0, 50, 1, "%d cobre")) g_dirty = true;
     ui::Hint("Preço a cada 100 blocos de distância.");
     if (ui::Toggle("Marcar a última morte", &c.deathMarker)) g_dirty = true;
-    if (ui::Toggle("Vender itens piores", &c.sellWorse)) g_dirty = true;
-    ui::Hint("Botão nas lojas que vende de uma vez os itens piores que os equipados.");
+    if (ui::Toggle("Vender itens fracos", &c.sellWorse)) g_dirty = true;
+    ui::Hint("Botão nas lojas que vende de uma vez os equipamentos da mochila com poder menor que o seu.");
 }
 
 static void SectionStats() {
@@ -672,6 +675,48 @@ static void CoinsText(char* out, int coins) {
     else snprintf(out, 48, "%dc", coins);
 }
 
+static const ImU32 kRarity[] = { ui::kWhite, IM_COL32(60, 255, 60, 255), IM_COL32(100, 140, 255, 255), IM_COL32(190, 95, 255, 255), IM_COL32(255, 230, 40, 255) };
+
+// One line of the list: [x] name .......... what it gains, power.
+static bool SaleRow(const SaleItem& s) {
+    const float h = ui::Px(24), box = ui::Px(14), width = ImGui::GetContentRegionAvail().x;
+    ImVec2 p = ImGui::GetCursorScreenPos();
+    bool hit = ImGui::InvisibleButton("row", ImVec2(width, h));
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    if (ImGui::IsItemHovered()) {
+        dl->AddRectFilled(p, ImVec2(p.x + width, p.y + h), IM_COL32(255, 255, 255, 40));
+        if (ui::BeginTip()) {
+            ui::Text(kRarity[s.rarity], "%s", s.name.c_str());
+            if (s.gain == -1000) ImGui::TextUnformatted("Nada equipado para comparar");
+            else if (s.gain > 0) ui::Text(ui::kGreen, "%d%% melhor que o equipado", s.gain);
+            else if (s.gain < 0) ui::Text(ui::kRed, "%d%% pior que o equipado", -s.gain);
+            else ImGui::TextUnformatted("Igual ao equipado");
+            if (s.custom) ImGui::TextUnformatted("Personalizado com cubos");
+            ui::Text(ui::kGrey, s.sell ? "Clique para guardar" : "Clique para vender");
+            ui::EndTip();
+        }
+    }
+    float y = (float)(int)(p.y + (h - box) * 0.5f), ty = (float)(int)(p.y + (h - ImGui::GetFontSize()) * 0.5f), x = p.x + ui::Px(4);
+    dl->AddRect(ImVec2(x, y), ImVec2(x + box, y + box), ui::kWhite, 0, 0, ui::Px(2));
+    if (s.sell) dl->AddRectFilled(ImVec2(x + ui::Px(4), y + ui::Px(4)), ImVec2(x + box - ui::Px(4), y + box - ui::Px(4)), ui::kOrange);
+    char right[48];
+    snprintf(right, sizeof(right), "%d", s.power);
+    float end = p.x + width - ui::Px(6), powerWidth = ImGui::CalcTextSize("000").x;
+    dl->AddText(ImVec2(end - ImGui::CalcTextSize(right).x, ty), ui::kGrey, right);
+    end -= powerWidth + ui::Px(12);
+    if (s.gain > 0) snprintf(right, sizeof(right), "+%d%%", s.gain);
+    else if (s.custom) snprintf(right, sizeof(right), "cubos");
+    else if (s.empty) snprintf(right, sizeof(right), "espaço vazio");
+    else right[0] = 0;
+    end -= ImGui::CalcTextSize(right).x;
+    dl->AddText(ImVec2(end, ty), ui::kGreen, right);
+    dl->PushClipRect(ImVec2(p.x, p.y), ImVec2(end - ui::Px(8), p.y + h), true);
+    ImU32 color = s.sell ? kRarity[s.rarity] : (kRarity[s.rarity] & 0x00FFFFFF) | 0x82000000;
+    dl->AddText(ImVec2(x + box + ui::Px(10), ty), color, s.name.c_str());
+    dl->PopClipRect();
+    return hit;
+}
+
 static void DrawShop() {
     static bool confirm = false;
     static unsigned lastFrame = 0;
@@ -679,23 +724,67 @@ static void DrawShop() {
     if (frame - lastFrame > 2) confirm = false;  // the shop was closed
     lastFrame = frame;
     ImGuiIO& io = ImGui::GetIO();
-    ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x * 0.5f, io.DisplaySize.y * 0.86f), ImGuiCond_FirstUseEver, ImVec2(0.5f, 0.5f));
+    Config& c = Cfg();
+    // Left of the bag, whose window starts at 0.396 of the width.
+    ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x * 0.392f, io.DisplaySize.y * 0.236f), ImGuiCond_FirstUseEver, ImVec2(1, 0));
+    ImGui::SetNextWindowSize(ImVec2(ui::Px(468), 0), ImGuiCond_Always);
     if (ui::Begin("###cweshop", ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings)) {
-        ui::Text(ui::kCyan, "Vender itens piores");
-        int coins = 0, units = WorseItems(&coins), sold = SoldItems();
-        char price[48];
-        CoinsText(price, coins);
-        if (!units) {
+        ui::Text(ui::kCyan, "Vender itens fracos");
+        std::vector<SaleItem> list = SaleList();
+        int coins = 0, units = 0, sold = SoldItems();
+        for (auto& s : list) if (s.sell) { units += s.units; coins += s.price; }
+        ui::Text(ui::kGrey, "Itens com poder menor que o seu (%d)", PlayerPower());
+
+        static const char* const kNames[] = { "Branco", "Verde", "Azul", "Roxo", "Amarelo" };
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+        for (int i = 0; i < 5; ++i) {  // rarities that go
+            const float box = ui::Px(14), h = ui::Px(24);
+            ImVec2 p = ImGui::GetCursorScreenPos();
+            ImGui::PushID(i);
+            if (ImGui::InvisibleButton("rarity", ImVec2(box + ui::Px(6) + ImGui::CalcTextSize(kNames[i]).x, h))) {
+                c.sellRarities ^= 1 << i;
+                confirm = false;
+                ConfigSave();
+            }
+            ImGui::PopID();
+            bool on = (c.sellRarities >> i & 1) != 0;
+            float y = (float)(int)(p.y + (h - box) * 0.5f);
+            dl->AddRect(ImVec2(p.x, y), ImVec2(p.x + box, y + box), ImGui::IsItemHovered() ? ui::kCyan : ui::kWhite, 0, 0, ui::Px(2));
+            if (on) dl->AddRectFilled(ImVec2(p.x + ui::Px(4), y + ui::Px(4)), ImVec2(p.x + box - ui::Px(4), y + box - ui::Px(4)), ui::kOrange);
+            dl->AddText(ImVec2(p.x + box + ui::Px(6), (float)(int)(p.y + (h - ImGui::GetFontSize()) * 0.5f)), kRarity[i], kNames[i]);
+            if (i < 4) ImGui::SameLine(0, ui::Px(11));
+        }
+        if (ui::Toggle("Guardar os melhores", &c.sellKeepBetter)) { confirm = false; ConfigSave(); }
+        ui::Hint("Não vende o que for melhor que o equipado no mesmo lugar, somando dano, vida, armadura e resistência. "
+                 "Também guarda as armas que você personalizou com cubos.");
+
+        if (list.empty()) {
             confirm = false;
-            ImGui::TextUnformatted("Nenhum item pior que os equipados.");
-        } else if (!confirm) {
-            ImGui::Text("%d %s por %s", units, units == 1 ? "item" : "itens", price);
-            if (ui::Button("Vender todos")) confirm = true;
+            ui::Note("Nenhum equipamento abaixo do seu poder.");
         } else {
-            ImGui::Text("Vender %d %s por %s?", units, units == 1 ? "item" : "itens", price);
-            if (ui::Button("Confirmar")) { SellWorseItems(); confirm = false; }
-            ImGui::SameLine();
-            if (ui::Button("Cancelar")) confirm = false;
+            int rows = (int)list.size() < 10 ? (int)list.size() : 10;
+            ui::BeginScroll("sale", ui::Px(24) * rows + ui::Px(8));
+            ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0, 0));
+            for (int i = 0; i < (int)list.size(); ++i) {
+                ImGui::PushID(i);
+                if (SaleRow(list[i])) { SaleMark(list[i]); confirm = false; }
+                ImGui::PopID();
+            }
+            ImGui::PopStyleVar();
+            ui::EndScroll();
+            char price[48], text[96];
+            CoinsText(price, coins);
+            if (!units) {
+                confirm = false;
+                ui::Note("Nada marcado para vender.");
+            } else if (!confirm) {
+                snprintf(text, sizeof(text), "Vender %d %s por %s###sell", units, units == 1 ? "item" : "itens", price);
+                if (ui::Button(text)) confirm = true;
+            } else {
+                if (ui::Button("Confirmar")) { SellMarked(); confirm = false; }
+                ImGui::SameLine();
+                if (ui::Button("Cancelar")) confirm = false;
+            }
         }
         if (sold && ui::Button("Desfazer a última venda") && !UndoSell())
             OverlaySetStatus("Não dá para desfazer: faltam moedas ou espaço");
@@ -1070,7 +1159,8 @@ static void BuildAndRender(IDirect3DDevice9* dev, bool insideGameUi, bool panel,
     else DrawExtras();
     if (panel) DrawSidePanel();
     if (randomButton) DrawRandomButton();
-    if (craft) DrawCraftSelector();
+    if (craft && Cfg().craftQuantity) DrawCraftSelector();
+    if (craft) BuildDraw();
     if (Cfg().devCommands) {
         // Test mode: one automatic capture ~1 s after each of these screens first shows up.
         static int panelFrames = 0, buttonFrames = 0;
@@ -1121,7 +1211,7 @@ void OverlayOnPresent(IDirect3DDevice9* dev) {
     bool focused = fg == g_hwnd || (g_hwnd && GetAncestor(fg, GA_ROOT) == g_hwnd);
     if (focused) {
         if (KeyPressed(Cfg().menuKey)) SetMenu(!g_menu);
-        if (g_escape) { if (g_menu) SetMenu(false); else if (StrategyOn()) StrategyToggle(); }
+        if (g_escape) { if (g_menu) SetMenu(false); else if (BuildPlacing()) BuildCancel(); else if (StrategyOn()) StrategyToggle(); }
         if (KeyPressed(Cfg().screenshotKey)) TakeScreenshot(dev);  // before drawing the overlay
     }
     g_escape = false;

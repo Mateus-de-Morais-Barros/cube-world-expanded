@@ -311,6 +311,7 @@ static void __fastcall Hook_Key(void* gc, void* /*edx*/, unsigned key) {
     unsigned char vk = (unsigned char)key;
     if (vk == 'O' && !TypingInGame()) return;
     if (vk != VK_ESCAPE) { original(gc, key); return; }
+    if (BuildPlacing()) { BuildCancel(); return; }  // only gives up building
     unsigned char before = Field<unsigned char>(gc, 0x8008F2);
     original(gc, key);
     unsigned char now = Field<unsigned char>(gc, 0x8008F2);

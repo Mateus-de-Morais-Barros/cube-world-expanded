@@ -127,6 +127,8 @@ static HRESULT STDMETHODCALLTYPE Hook_GetState(void* dev, DWORD size, LPVOID dat
         }
     }
     if (keyboard) { AutoRun((BYTE*)data, true); SelectorKeys((BYTE*)data); ShiftToRoll((BYTE*)data); }
+    // Placing something: the clicks are for that, not for attacking.
+    if (BuildPlacing() && info->kind == KIND_MOUSE && size >= sizeof(DIMOUSESTATE)) ((DIMOUSESTATE*)data)->rgbButtons[0] = ((DIMOUSESTATE*)data)->rgbButtons[1] = 0;
     if (g_shiftRoll && info->kind == KIND_MOUSE && size >= sizeof(DIMOUSESTATE)) ((DIMOUSESTATE*)data)->rgbButtons[2] |= 0x80;
     return hr;
 }

@@ -15,6 +15,8 @@
 //    builder calls Database::ItemName at 0x430D0A; our stub appends " (Doma: <creature>)" using
 //    Database::SpeciesName (0x59AA60, the same lookup the target HUD uses for monster names).
 #include "common.h"
+#include <algorithm>
+#include <map>
 
 namespace cwe {
 
@@ -291,20 +293,18 @@ static void __fastcall CweStationRecipesHook(void* gcv, void* /*edx*/) {
     if (g_station) OpenStationTab(gc);
 }
 
-// Opens (or closes) the crafting window as if the campfire had been used: aiming at it is hard
-// with pets around.
-void OpenCampfireCooking(void* gcv) {
+// The crafting window is open: shows what is made at that station, as if it had been used.
+void StationRecipes(void* gcv, int type) {
     auto gc = (char*)gcv;
-    char* window = *(char**)(gc + 0x8008C0);
-    typedef bool(__thiscall * Shown_t)(void* widget);
-    typedef void(__thiscall * Show_t)(void* widget, bool show);
-    bool show = !((Shown_t)Addr(0x47FA10))(window);
-    ((Show_t)Addr(0x411A90))(window, show);
-    if (!show) return;
-    g_station = Cfg().stationFilter ? StationOfObject(0x41) : 0;
+    g_station = Cfg().stationFilter ? StationOfObject(type) : 0;
     g_kindCount = 0;
     ((BuildRecipes_t)Addr(kFnBuildRecipes))(gc);
     if (g_station) OpenStationTab(gc);
+}
+
+void CloseCrafting(void* gc) {
+    typedef void(__thiscall * Show_t)(void* widget, int show);
+    ((Show_t)Addr(0x411A90))(*(void**)((char*)gc + 0x8008C0), 0);
 }
 
 static void __fastcall CweAllRecipesHook(void* gc, void* /*edx*/) {
@@ -390,10 +390,14 @@ static DWORD __fastcall CweEquippedItem(void* gc, void* /*edx*/, const void* ite
     return r;
 }
 
-// ---- selling everything worse than the equipped items ----
+// ---- selling the equipment below the player's power ----
 // Inventory: creature+0x11DC = vector of pages, each a vector of 0x11C bytes (int count + item).
 // Equipped: 9 items of 0x118 bytes from creature+0x418. Item: byte type, byte subtype; types 3..9
 // are weapon, chest, gloves, boots, shoulders, amulet, ring. 0x4C76E0(item) = sale price.
+//
+// The power of an item only looks at its level: rarity (+0x0C, 0..4), material and the seed change
+// what it really gives. So the player chooses the rarities that go, an item that would do more than
+// the equipped one stays, and each item can be marked by hand.
 struct SoldStack { char* page; int index; int price; unsigned char bytes[0x11C]; };
 static std::vector<SoldStack> g_sold;
 
@@ -402,71 +406,165 @@ static char* Player() {
     return gc ? *(char**)(gc + 0x8006D0) : nullptr;
 }
 
-// Worse = no attribute is better than on any equipped item of the same kind, and at least one is
-// lower than on all of them. With a free slot for it, the item is not worse.
-static bool WorseThanEquipped(const char* player, const unsigned char* item) {
-    if (item[0] < 3 || item[0] > 9) return false;
-    int same = 0;
-    bool lower = false;
-    for (int slot = 0; slot < 9; ++slot) {
-        auto worn = (const unsigned char*)player + 0x418 + slot * 0x118;
-        if (worn[0] != item[0] || (item[0] == 3 && worn[1] != item[1])) continue;
-        ++same;
-        for (ULONG_PTR fn : kStatFn) {
-            float a = ((Stat_t)Addr(fn))(item), b = ((Stat_t)Addr(fn))(worn);
-            if (a > b + 0.0005f) return false;
-            if (a < b - 0.0005f) lower = true;
-        }
-    }
-    return lower && same >= (item[0] == 9 ? 2 : 1);  // two ring slots
+// The power on the character's sheet (0x445F10) and on an item (0x4C76A0): the numbers the game
+// itself compares to say that an item is too strong.
+int PlayerPower() {
+    char* player = Player();
+    typedef int(__thiscall * Power_t)(const void* creature);
+    return player ? ((Power_t)Addr(0x445F10))(player) : 0;
+}
+static int ItemPower(const void* item) {
+    typedef int(__thiscall * Power_t)(const void* item);
+    return ((Power_t)Addr(0x4C76A0))(item);
 }
 
-template <typename F> static void ForEachWorse(F f) {
+static float ItemStat(const void* item, int n) { return ((Stat_t)Addr(kStatFn[n]))(item); }
+static const int kShield = 13;
+static bool SameSlot(const unsigned char* a, const unsigned char* b) {
+    return a[0] == b[0] && (a[0] != 3 || (a[1] == kShield) == (b[1] == kShield));
+}
+// How much `item` does compared with `other`, both for the same slot (1 = the same).
+static float Worth(const unsigned char* item, const unsigned char* other) {
+    auto ratio = [](float a, float b) { return b > 0.0001f ? a / b : a > 0.0001f ? 2.0f : 1.0f; };
+    if (item[0] >= 8) {  // amulet, ring: critical, speed and regeneration
+        auto sum = [](const void* i) { return ItemStat(i, 4) + ItemStat(i, 5) + ItemStat(i, 6) * 0.1f; };
+        return ratio(sum(item), sum(other));
+    }
+    float life = ratio(ItemStat(item, 1), ItemStat(other, 1));
+    if (item[0] == 3) return ratio(ItemStat(item, 0), ItemStat(other, 0)) * 0.7f + life * 0.3f;
+    return life * 0.5f + ratio(ItemStat(item, 2) + ItemStat(item, 3), ItemStat(other, 2) + ItemStat(other, 3)) * 0.5f;
+}
+// % that the item gains over the weakest equipped one of its slot; -1000 = nothing there to compare.
+static int GainOverEquipped(const char* player, const unsigned char* item) {
+    float best = -1;
+    for (int i = 0; i < 9; ++i) {
+        auto worn = (const unsigned char*)player + 0x418 + i * 0x118;
+        if (!SameSlot(item, worn)) continue;
+        float w = Worth(item, worn);
+        if (w > best) best = w;
+    }
+    return best < 0 ? -1000 : (int)((best - 1.0f) * 100.0f + (best < 1 ? -0.5f : 0.5f));
+}
+
+// Items marked by hand: true = sell, false = keep. The kept ones are remembered in cwe\kept.txt.
+static std::map<std::string, bool> g_marked;
+static std::wstring KeptPath() { return CweDir() + L"kept.txt"; }
+static std::string ItemKey(const unsigned char* item) {
+    char key[96];
+    snprintf(key, sizeof(key), "%d.%d.%u.%d.%d.%d.%d", item[0], item[1], *(const unsigned*)(item + 4), item[0x0C], item[0x0D],
+             *(const short*)(item + 0x10), *(const int*)(item + 0x114));
+    return key;
+}
+static void LoadKept() {
+    static bool loaded = false;
+    if (loaded) return;
+    loaded = true;
+    FILE* f = _wfopen(KeptPath().c_str(), L"r");
+    if (!f) return;
+    char line[96];
+    while (fgets(line, sizeof(line), f)) {
+        std::string key(line);
+        while (!key.empty() && (key.back() == '\n' || key.back() == '\r')) key.pop_back();
+        if (!key.empty()) g_marked[key] = false;
+    }
+    fclose(f);
+}
+static void SaveKept() {
+    FILE* f = _wfopen(KeptPath().c_str(), L"w");
+    if (!f) return;
+    for (auto& m : g_marked) if (!m.second) fprintf(f, "%s\n", m.first.c_str());
+    fclose(f);
+}
+
+static std::string ItemLabel(const unsigned char* item) {
+    auto gc = (char*)GameControllerPtr();
+    MsvcWString text;
+    text.cap = 7; text.size = 0; text.buf[0] = 0;
+    ((ItemName_t)Addr(kFnItemName))(gc + 0x2E4, &text, item);
+    char name[256];
+    int n = text.size && text.size < 80 ? WideCharToMultiByte(CP_UTF8, 0, text.data(), (int)text.size, name, sizeof(name), nullptr, nullptr) : 0;
+    if (text.cap >= 8) ((GameFree_t)Addr(kFnGameFree))(text.ptr);
+    return n > 0 ? std::string(name, n) : std::string("Item");
+}
+
+// Every piece of equipment in the bag below the player's power, sold or not.
+std::vector<SaleItem> SaleList() {
+    std::vector<SaleItem> list;
     char* player = Player();
-    if (!player) return;
+    if (!player) return list;
+    LoadKept();
     typedef int(__thiscall * Price_t)(const void* item);
     char** pages = (char**)(player + 0x11DC);
-    int count = (int)((pages[1] - pages[0]) / 12);
-    if (!pages[0] || count < 0 || count > 32) return;
+    int count = (int)((pages[1] - pages[0]) / 12), power = PlayerPower();
+    if (!pages[0] || count < 0 || count > 32) return list;
     for (int p = 0; p < count; ++p) {
         auto page = (char**)(pages[0] + p * 12);
         int items = (int)((page[1] - page[0]) / 0x11C);
         for (int i = 0; i < items; ++i) {
             char* stack = page[0] + i * 0x11C;
-            if (*(int*)stack > 0 && WorseThanEquipped(player, (unsigned char*)stack + 4))
-                f(page[0], i, stack, ((Price_t)Addr(0x4C76E0))(stack + 4));
+            auto item = (const unsigned char*)stack + 4;
+            if (*(int*)stack <= 0 || item[0] < 3 || item[0] > 9) continue;
+            SaleItem s;
+            s.power = ItemPower(item);
+            if (s.power >= power) continue;
+            s.page = page[0]; s.index = i;
+            s.key = ItemKey(item);
+            s.units = *(int*)stack;
+            s.price = ((Price_t)Addr(0x4C76E0))(item) * s.units;
+            s.rarity = item[0x0C] > 4 ? 4 : item[0x0C];
+            s.gain = GainOverEquipped(player, item);
+            s.custom = *(const int*)(item + 0x114) > 0;
+            s.empty = s.gain == -1000 && !(item[0] == 3 && item[1] == kShield);
+            s.byRule = (Cfg().sellRarities >> s.rarity & 1) && !(Cfg().sellKeepBetter && (s.gain > 0 || s.custom || s.empty));
+            auto mark = g_marked.find(s.key);
+            s.marked = mark != g_marked.end();
+            s.sell = s.marked ? mark->second : s.byRule;
+            list.push_back(s);
         }
     }
+    // The names are slow to build: only for what is new in the list.
+    static std::map<std::string, std::string> names;
+    if (names.size() > 500) names.clear();
+    for (auto& s : list) {
+        auto& name = names[s.key];
+        if (name.empty()) name = ItemLabel((const unsigned char*)s.page + s.index * 0x11C + 4);
+        s.name = name;
+    }
+    std::stable_sort(list.begin(), list.end(), [](const SaleItem& a, const SaleItem& b) {
+        return a.rarity != b.rarity ? a.rarity > b.rarity : a.power > b.power;
+    });
+    return list;
 }
 
-int WorseItems(int* coins) {
-    int units = 0, total = 0;
-    ForEachWorse([&](char*, int, char* stack, int price) { units += *(int*)stack; total += price * *(int*)stack; });
-    *coins = total;
-    return units;
+void SaleMark(const SaleItem& s) {  // changes between selling and keeping it
+    if (s.marked && s.byRule != s.sell) g_marked.erase(s.key);
+    else g_marked[s.key] = !s.sell;
+    SaveKept();
 }
 
-void SellWorseItems() {
+void SellMarked() {
     char* player = Player();
     if (!player || !ShopOpen()) return;
     g_sold.clear();
     int units = 0, coins = 0;
-    ForEachWorse([&](char* page, int index, char* stack, int price) {
+    for (auto& item : SaleList()) {
+        if (!item.sell) continue;
+        char* stack = item.page + item.index * 0x11C;
         SoldStack s;
-        s.page = page; s.index = index; s.price = price * *(int*)stack;
+        s.page = item.page; s.index = item.index; s.price = item.price;
         memcpy(s.bytes, stack, sizeof(s.bytes));
         g_sold.push_back(s);
-        units += *(int*)stack;
-        coins += s.price;
+        units += item.units;
+        coins += item.price;
         *(int*)stack = 0;              // what the game does when a stack ends (0x47CE31)
         *(short*)(stack + 4) = 0;
-    });
+    }
     *(int*)(player + 0x1304) += coins;
     if (units) {
         auto gc = (char*)GameControllerPtr();
         ((PlaySound_t)Addr(kFnPlaySound))(gc, 0x3A, player + 0x10, 0.75f, 1.0f);
     }
-    Log("Loja: %d itens piores vendidos por %d moedas", units, coins);
+    Log("Loja: %d itens fracos vendidos por %d moedas", units, coins);
 }
 
 int SoldItems() {

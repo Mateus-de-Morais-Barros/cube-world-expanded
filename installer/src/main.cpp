@@ -19,7 +19,7 @@
 #include "util.h"
 #include "cwdb.h"
 
-#define CWE_VERSION L"0.2.0"
+#define CWE_VERSION L"0.3.0"
 #define DXVK_VERSION L"3.2.1"
 
 using util::Join;

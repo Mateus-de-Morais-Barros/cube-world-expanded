@@ -97,7 +97,6 @@ void ConfigLoad() {
     c.mobDamage       = Clamp(ReadFloat(L"Gameplay", L"MonsterDamage", d.mobDamage), 0.0f, 10.0f);
     c.lootAmount      = Clamp(ReadFloat(L"Gameplay", L"LootAmount", d.lootAmount), 0.0f, 10.0f);
     c.campfires       = ReadBool(L"Gameplay", L"Campfires", d.campfires);
-    c.campfireKey     = ReadName(L"Gameplay", L"CampfireKey", d.campfireKey);
     c.contractsKey    = ReadName(L"Gameplay", L"ContractsKey", d.contractsKey);
     c.huntNight       = ReadBool(L"Gameplay", L"HuntNight", d.huntNight);
     c.huntNightChance = ReadInt(L"Gameplay", L"HuntNightChance", d.huntNightChance);
@@ -111,8 +110,14 @@ void ConfigLoad() {
     c.proficiencyBonus = ReadFloat(L"Gameplay", L"ProficiencyBonus", d.proficiencyBonus);
     c.petsDefend      = ReadBool(L"Gameplay", L"PetsDefend", d.petsDefend);
     c.mountEnergy     = ReadInt(L"Gameplay", L"MountEnergy", d.mountEnergy);
+    c.freeGlider      = ReadBool(L"Gameplay", L"FreeGlider", d.freeGlider);
+    c.gliderBoost     = ReadFloat(L"Gameplay", L"GliderBoost", d.gliderBoost);
+    if (!(c.gliderBoost >= 1.0f)) c.gliderBoost = 1.0f;
+    if (c.gliderBoost > 4.0f) c.gliderBoost = 4.0f;
     c.deathMarker     = ReadBool(L"Gameplay", L"DeathMarker", d.deathMarker);
     c.sellWorse       = ReadBool(L"Gameplay", L"SellWorseButton", d.sellWorse);
+    c.sellRarities    = ReadInt(L"Gameplay", L"SellRarities", d.sellRarities) & 31;
+    c.sellKeepBetter  = ReadBool(L"Gameplay", L"SellKeepBetter", d.sellKeepBetter);
     c.travelCost      = ReadInt(L"Gameplay", L"FastTravelCost", d.travelCost);
     if (c.travelCost < 0) c.travelCost = 0;
     c.cutaway         = ReadBool(L"Gameplay", L"SeeThroughWalls", d.cutaway);
@@ -215,8 +220,12 @@ void ConfigSave() {
     WriteFloat(L"Gameplay", L"ProficiencyBonus", c.proficiencyBonus);
     WriteInt(L"Gameplay", L"PetsDefend", c.petsDefend);
     WriteInt(L"Gameplay", L"MountEnergy", c.mountEnergy);
+    WriteInt(L"Gameplay", L"FreeGlider", c.freeGlider);
+    WriteFloat(L"Gameplay", L"GliderBoost", c.gliderBoost);
     WriteInt(L"Gameplay", L"DeathMarker", c.deathMarker);
     WriteInt(L"Gameplay", L"SellWorseButton", c.sellWorse);
+    WriteInt(L"Gameplay", L"SellRarities", c.sellRarities);
+    WriteInt(L"Gameplay", L"SellKeepBetter", c.sellKeepBetter);
     WriteInt(L"Gameplay", L"FastTravelCost", c.travelCost);
     WriteInt(L"Gameplay", L"SeeThroughWalls", c.cutaway);
     WriteInt(L"Gameplay", L"SeeThroughSize", c.cutawaySize);

@@ -3,7 +3,7 @@
 # Cube World Expanded
 
 **O Cube World alpha de 2013, modernizado e com muita coisa nova.** Grupo de aliados, modo
-estratégia, eventos, fogueiras, viagem rápida, português do Brasil e tela cheia de verdade.
+estratégia, eventos, construções, viagem rápida, português do Brasil e tela cheia de verdade.
 
 O jogo **não vem junto**: você usa a sua cópia do alpha. O instalador cria uma versão modificada
 em outra pasta e a original fica intacta.
@@ -34,7 +34,7 @@ em outra pasta e a original fica intacta.
 | **F9** | Painel do mod |
 | **J** | Contratos, eventos, caminhos e contratados |
 | **N** | Modo estratégia |
-| **G** | Montar fogueira; perto dela, cozinhar; segurando, desmontar |
+| **C** | Criação de itens, com o painel de construções ao lado |
 | **H** | Poder do invocador ou do necromante |
 | **Z** | Andar sozinho para a frente |
 | **Shift** ou botão do meio | Rolar |
@@ -42,7 +42,7 @@ em outra pasta e a original fica intacta.
 | **Botão direito no mapa** | Viajar, caminhar até o ponto ou marcar |
 | **F12** | Captura de tela |
 
-F9, F12, J, N, G, H e Z podem ser trocadas no `cwe.ini`.
+F9, F12, J, N, H e Z podem ser trocadas no `cwe.ini`.
 
 ## O que o mod traz
 
@@ -64,7 +64,8 @@ F9, F12, J, N, G, H e Z podem ser trocadas no `cwe.ini`.
 - **Contratos:** derrote certos monstros por moedas e um item.
 - **Noite de caça:** em algumas noites os monstros ficam mais fortes e valem o dobro.
 - **Chefe errante:** aparece no mapa, até 10 níveis acima do seu.
-- **Fogueiras:** monte com madeira, cozinhe nelas e viaje até elas.
+- **Construções:** fogueira, cama, bancada, fornalha, bigorna, serra, roca, tear e bancada de armas, onde você quiser. Escolha no menu de criação, posicione e clique.
+- **Dormir:** a cama recupera a vida e faz o tempo passar mais rápido.
 - **Recursos em grupo:** plantas e minérios nascem próximos uns dos outros.
 - **Dificuldade:** ajuste vida e dano dos monstros e a quantidade de itens.
 
@@ -74,11 +75,12 @@ F9, F12, J, N, G, H e Z podem ser trocadas no `cwe.ini`.
 - **Personalização de armas:** os cubos adicionados ficam com a cor do material da arma.
 - **Craft em quantidade:** faça até 99 itens de uma vez.
 - **Informações:** nível do monstro, qual pet cada comida doma e comparação com o item equipado.
-- **Loja:** venda de uma vez os itens piores que os seus.
+- **Loja:** venda de uma vez os equipamentos fracos da mochila. Você escolhe as raridades, o que for melhor que o equipado fica guardado, e dá para marcar item por item.
 - **Câmera:** até 50 vezes mais longe, e o cenário some quando esconde o personagem.
 - **Lanterna:** o dobro do alcance, ajustável até 4 vezes.
 - **Tempo:** espere até uma hora do dia ou acelere o relógio.
 - **Montaria:** a energia recarrega sozinha, e você não cai dela em quedas.
+- **Asa delta livre:** ela voa para onde a câmera aponta. Mergulhar ganha velocidade, subir gasta, e segurar ESPAÇO acelera (até para cima) usando estamina. Dá para decolar do chão.
 - **Fundo do menu:** uma ilustração na tela inicial. Troque pela sua em `cwe\background.jpg` ou `.png`.
 - **Personagem aleatório:** um botão na tela de criação.
 

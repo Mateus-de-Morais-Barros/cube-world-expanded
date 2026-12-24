@@ -16,7 +16,7 @@ struct ImDrawData;
 #include <string>
 #include <vector>
 
-#define CWE_VERSION "0.2.0"
+#define CWE_VERSION "0.3.0"
 
 
 namespace cwe {
@@ -68,8 +68,7 @@ struct Config {
     float mobHealth = 1.0f;      // x the monsters' health (0.25..10)
     float mobDamage = 1.0f;      // x the damage monsters do to the player (0..10)
     float lootAmount = 1.0f;     // x the items dropped by monsters (0..10)
-    bool campfires = true;       // campfires built by the player
-    std::string campfireKey = "G";
+    bool campfires = true;       // things built by the player
     std::string contractsKey = "J";
     bool huntNight = true;
     int huntNightChance = 30;    // % of the nights
@@ -83,8 +82,12 @@ struct Config {
     float proficiencyBonus = 0.5f;  // % of damage per level (armour: half)
     bool petsDefend = true;      // pets also attack the monsters that hit the player
     int mountEnergy = 1;         // 0 = the game's rule, 1 = refills by itself, 2 = unlimited
+    bool freeGlider = true;      // the hang glider goes where the camera points and SPACE accelerates
+    float gliderBoost = 2.0f;    // x the cruise speed while accelerating (1..4)
     bool deathMarker = true;     // marks the place of the last death on the map
-    bool sellWorse = true;       // "sell worse items" button in shops
+    bool sellWorse = true;       // window that sells weak equipment in shops
+    int sellRarities = 3;        // which rarities go: 1 white, 2 green, 4 blue, 8 purple, 16 yellow
+    bool sellKeepBetter = true;  // keeps what does more than the equipped item
     int travelCost = 2;          // fast travel: copper for each 100 blocks (0 = free)
     bool cutaway = true;         // hides the terrain between the camera and the player
     int cutawaySize = 16;        // radius of the hole, % of the screen height (5..50)
@@ -237,10 +240,15 @@ void ProficiencySave(SavedProficiency* out);
 void ProficiencyLoad(const SavedProficiency* in);
 void InstallProficiencyHooks();
 
-void OpenCampfireCooking(void* gc);  // gameplay.cpp
+void StationRecipes(void* gc, int objectType);  // gameplay.cpp
+void CloseCrafting(void* gc);
 
 // campfire.cpp
-void CampfireKey(bool held);        // build in front (asks first); next to one: cook, or held: take apart
+void BuildUpdate(bool focused);     // choosing the place
+bool BuildPlacing();
+void BuildTurn(int way);
+void BuildCancel();
+void BuildDraw();                   // panel beside the crafting window
 void CampfireUpdate();              // puts ours back in zones that were loaded again
 bool CampfirePrompt(char* text, size_t size);
 std::vector<City> Campfires();      // of this world, for the big map
@@ -248,6 +256,8 @@ std::vector<City> Campfires();      // of this world, for the big map
 // events.cpp
 void InstallEvents();
 void EventsBeforeTick(void* world);
+void GliderBeforeTick(void* world, int ms);
+void InstallGlider();
 void EventsKill(void* victim, void* kill);
 void ContractsRefresh();
 bool ContractOffer(int i, std::string* text, int* coins);
@@ -346,8 +356,19 @@ void MountUpdate();                 // once per frame
 // gameplay.cpp: selling what is worse than the equipped items
 bool ShopOpen();
 bool InventoryOpen();
-int WorseItems(int* coins);         // how many units and their total price
-void SellWorseItems();
+int PlayerPower();
+struct SaleItem {                   // equipment in the bag below the player's power
+    std::string key, name;
+    char* page;
+    int index, units, price, power, rarity;
+    int gain;                       // % over the equipped one, -1000 = nothing equipped to compare
+    bool custom;                    // has cubes put by the player
+    bool empty;                     // nothing is equipped in its slot
+    bool byRule, marked, sell;      // what the filters say, changed by hand, result
+};
+std::vector<SaleItem> SaleList();
+void SaleMark(const SaleItem& item);  // sell <-> keep
+void SellMarked();
 int SoldItems();                    // units that UndoSell can bring back
 bool UndoSell();
 

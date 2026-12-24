@@ -44,6 +44,7 @@ add_library(cwe_loader SHARED
     loader/src/movement.cpp
     loader/src/worldmap.cpp
     loader/src/difficulty.cpp
+    loader/src/glider.cpp
     loader/src/cutaway.cpp
     loader/src/pets.cpp
     loader/src/proficiency.cpp

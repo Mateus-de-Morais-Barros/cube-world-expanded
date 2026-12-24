@@ -170,6 +170,7 @@ static const ULONG_PTR kFnWheel = 0x47EF40;
 static const float kGameMaxDistance = 14.0f;
 
 static void __fastcall Hook_Wheel(void* gc, void* /*edx*/, int notches) {
+    if (BuildPlacing()) { BuildTurn(notches < 0 ? 1 : -1); return; }
     if (!Field<unsigned char>(gc, 0x8006E4) && ScrollList(gc, notches)) return;
     if (Cfg().windowsWhileMoving && SelectorOpen(gc)) { SelectorStep(gc, notches < 0 ? 1 : -1); return; }
     int mult = Cfg().cameraZoom;
@@ -279,6 +280,7 @@ static void __fastcall Hook_WorldTick(void* world, void* /*edx*/, int ms, void* 
     PetsBeforeTick(world);
     EventsBeforeTick(world);
     AlliesBeforeTick(world);
+    GliderBeforeTick(world, ms);
     ((WorldTick_t)Addr(kFnWorldTick))(world, ms, a, b);
 }
 
@@ -304,6 +306,7 @@ bool Waiting() { return g_waitLeft > 0; }
 
 void InstallMovementHooks() {
     g_delta = (ULONG_PTR)GetModuleHandleW(nullptr) - kImageBase;
+    InstallGlider();
     bool camera = HookWheel(), windows = HookWalking(), clock = true;
     bool selector = !Cfg().windowsWhileMoving || HookSelector();
     for (ULONG_PTR site : kCallWorldTick) clock &= PatchCallSite(site, kFnWorldTick, (void*)Hook_WorldTick);
