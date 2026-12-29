@@ -6,7 +6,9 @@
 //   follow 0x43ACE0: walks towards the owner (0x43AD19 finds it by id) and stops 4 blocks away
 // To send one somewhere, both get a stand-in for the owner: a copy of the player with another
 // position and with a map of our own, holding only the target of the order.
-#include "gameapi.h"
+#include "spawns.h"
+#include "gameui.h"
+#include "imgui.h"
 #include <vector>
 
 namespace cwe {
@@ -222,7 +224,10 @@ bool RockAbove(double x, double y, double z) {
 }
 
 // ---------------------------------------------------------------- mercenaries
-struct Mercenary { bool used; int job, species, seed; DWORD back; };
+// met != 0: a traveller found in the world, with its own looks and equipment (a copy of creature
+// +0x10..+0x1178, plain data, kept in cwe\travelers\<seed>.dat). It is the id it had in world `world`.
+static const int kCopied = 0x1168;
+struct Mercenary { bool used; int job, species, seed; DWORD back; int64_t met; int world; char name[16]; std::vector<unsigned char> looks; bool joining; };
 static Mercenary g_mercs[kMercenaries];
 static char g_name[17] = "";
 static int g_seed = 0;
@@ -241,11 +246,23 @@ static void SaveMercs() {  // one line per mercenary: character|job species look
     FILE* f = _wfopen(FilePath().c_str(), L"w");
     if (!f) return;
     for (auto& s : others) fputs(s.c_str(), f);
-    for (auto& m : g_mercs) if (m.used) fprintf(f, "%s%d %d %d\n", mine.c_str(), m.job, m.species, m.seed);
+    for (auto& m : g_mercs) if (m.used) fprintf(f, "%s%d %d %d %lld %d %s\n", mine.c_str(), m.job, m.species, m.seed, (long long)m.met, m.world, m.name);
     fclose(f);
 }
+static std::wstring LooksPath(int seed) {
+    CreateDirectoryW((CweDir() + L"travelers").c_str(), nullptr);
+    return CweDir() + L"travelers\\" + std::to_wstring(seed) + L".dat";
+}
+static bool LoadLooks(Mercenary& m) {
+    m.looks.resize(kCopied);
+    FILE* f = _wfopen(LooksPath(m.seed).c_str(), L"rb");
+    if (!f) return false;
+    bool ok = fread(m.looks.data(), 1, kCopied, f) == (size_t)kCopied;
+    fclose(f);
+    return ok;
+}
 static void LoadMercs() {
-    memset(g_mercs, 0, sizeof(g_mercs));
+    for (auto& m : g_mercs) m = Mercenary();
     FILE* f = _wfopen(FilePath().c_str(), L"r");
     if (!f) return;
     char line[160];
@@ -253,8 +270,11 @@ static void LoadMercs() {
     int n = 0;
     while (n < kMercenaries && fgets(line, sizeof(line), f)) {
         Mercenary m = {};
-        if (strncmp(line, mine.c_str(), mine.size()) != 0 || sscanf(line + mine.size(), "%d %d %d", &m.job, &m.species, &m.seed) != 3) continue;
+        long long met = 0;
+        if (strncmp(line, mine.c_str(), mine.size()) != 0 || sscanf(line + mine.size(), "%d %d %d %lld %d %15s", &m.job, &m.species, &m.seed, &met, &m.world, m.name) < 3) continue;
+        m.met = met;
         if (m.job < 0 || m.job > 3) continue;
+        if (m.met && !LoadLooks(m)) { m.met = 0; m.name[0] = 0; }  // its file is gone: an ordinary one
         m.used = true;
         g_mercs[n++] = m;
     }
@@ -272,6 +292,25 @@ typedef void(__cdecl * Appearance_t)(int* species, void* look, int flag);
 static void PrepareMerc(void* c, void* data) {
     auto& m = *(Mercenary*)data;
     int level = Field<int>(Player(), kLevel);
+    if (m.met) {
+        int64_t home = Field<int64_t>(c, 0x1B0);  // zone it belongs to: none
+        unsigned char here[24];
+        memcpy(here, &Field<char>(c, kPos), 24);
+        memcpy(&Field<char>(c, 0x10), m.looks.data(), kCopied);
+        if (!m.joining) memcpy(&Field<char>(c, kPos), here, 24);
+        Field<int64_t>(c, 0x1B0) = home;
+        memset(&Field<char>(c, 0x34), 0, 0x24);  // speed, acceleration
+        Field<unsigned char>(c, kAction) = 0;
+        Field<int>(c, kActionTime) = 0;
+        memset(&Field<char>(c, 0x124), 0, 0x1C);  // flags, stun, effects
+        Field<int>(c, kLevel) = level;
+        for (int i = 0; i < 9; ++i) {
+            unsigned char* item = &Field<unsigned char>(c, 0x418 + i * 0x118);
+            if (item[0]) *(short*)(item + 0x10) = (short)level;
+        }
+        snprintf(&Field<char>(c, 0x1168), 16, "%s", m.name);
+        return;
+    }
     Field<int>(c, kSpecies) = m.species;
     Field<int>(c, kLevel) = level;
     srand((unsigned)m.seed);  // the same face every time
@@ -289,6 +328,7 @@ static void PrepareMerc(void* c, void* data) {
     snprintf(&Field<char>(c, 0x1168), 16, "%s", kJobs[m.job]);
 }
 
+const char* MercenaryName(int i) { return g_mercs[i].name; }
 int MercenaryPrice() { return 150 + 60 * Field<int>(Player(), kLevel); }
 const char* MercenaryJob(int job) { return kJobs[job & 3]; }
 bool MercenaryAt(int i, int* job, float* life, float* maxLife, int* seconds) {
@@ -319,8 +359,89 @@ void HireMercenary(int job) {
     SaveMercs();
     Sound();
 }
+// ---------------------------------------------------------------- travellers met in the world
+static const char* const kNames[] = { "Brann", "Tilda", "Orin", "Maeva", "Garrik", "Lyra", "Torvan", "Isolda", "Kael", "Nerina", "Dorian", "Freya",
+                                      "Ulric", "Selma", "Hakon", "Brisa", "Alaric", "Runa", "Corvin", "Elga", "Tarik", "Vesna", "Jorund", "Mirela" };
+static int64_t g_talking = 0;
+static bool Traveler(void* c) {
+    if (!c || Field<unsigned char>(c, kHostility) != 3 || Field<float>(c, kLife) <= 0) return false;
+    int job = Field<unsigned char>(c, kClass);
+    return job >= 1 && job <= 4;
+}
+static const char* NameOf(void* c) {  // the peoples come in pairs of species, male and female, and so do the names
+    unsigned pair = (unsigned)((uint64_t)Field<int64_t>(c, kId) * 2654435761u >> 7) % (sizeof(kNames) / sizeof(kNames[0]) / 2);
+    return kNames[pair * 2 + (Field<int>(c, kSpecies) & 1)];
+}
+
+static void Recruit(void* c) {  // world locked
+    int free = -1;
+    for (int i = kMercenaries - 1; i >= 0; --i) if (!g_mercs[i].used) free = i;
+    int price = MercenaryPrice() / 2;
+    int& coins = Field<int>(Player(), kCoins);
+    if (free < 0 || coins < price) return;
+    Mercenary m = {};
+    m.used = true;
+    m.job = Field<unsigned char>(c, kClass) - 1;
+    m.species = Field<int>(c, kSpecies);
+    m.seed = (int)(GetTickCount() & 0x7FFFFFFF);
+    m.met = Field<int64_t>(c, kId);
+    m.world = Seed();
+    snprintf(m.name, sizeof(m.name), "%s", NameOf(c));
+    m.looks.assign(&Field<unsigned char>(c, 0x10), &Field<unsigned char>(c, 0x10) + kCopied);
+    FILE* f = _wfopen(LooksPath(m.seed).c_str(), L"wb");
+    if (!f) { OverlaySetStatus("Não consegui salvar o viajante"); return; }
+    fwrite(m.looks.data(), 1, kCopied, f);
+    fclose(f);
+    m.joining = true;  // shows up where the traveller was
+    coins -= price;
+    g_mercs[free] = m;
+    SaveMercs();
+    char text[128];
+    snprintf(text, sizeof(text), "%s (%s) entrou para o grupo!", m.name, kJobs[m.job]);
+    OverlaySetStatus(text);
+    Log("Aliados: viajante %s contratado (especie %d, classe %d)", m.name, m.species, m.job + 1);
+}
+
+static void TravelerDialog() {
+    Lock lock;
+    void* c = Find(g_talking);
+    if (!Traveler(c) || Distance(c, Player()) > 20) { CloseMenu(); return; }
+    int job = Field<unsigned char>(c, kClass) - 1, price = MercenaryPrice() / 2, used = 0;
+    for (auto& m : g_mercs) used += m.used;
+    ui::Text(ui::kCyan, "%s, viajante", NameOf(c));
+    ui::Text(ui::kWhite, "%s, nível %d", kJobs[job], Field<int>(c, kLevel));
+    ui::Note("\"Estou viajando sem companhia. Por um preço justo, eu vou com você.\"");
+    ui::Note("Entra com a aparência e o equipamento que tem agora e acompanha o seu nível. Se cair, volta em 60 segundos.");
+    if (used >= kMercenaries) ui::Text(ui::kRed, "O grupo já está completo. Dispense alguém na página Expansão (%s).", Cfg().contractsKey.c_str());
+    else if (Field<int>(Player(), kCoins) < price) ui::Text(ui::kRed, "Custa %d moedas. Faltam %d.", price, price - Field<int>(Player(), kCoins));
+    else {
+        char label[64];
+        snprintf(label, sizeof(label), "Contratar (%d moedas)", price);
+        if (ui::Button(label)) { Recruit(c); Sound(); CloseMenu(); }
+    }
+}
+
+// Called when the player talks to somebody. The masters of the cities are left to trainer.cpp.
+bool TravelerTalk(void* c) {
+    Lock lock;
+    if (!Traveler(c) || AllyId(Field<int64_t>(c, kId))) return false;
+    for (auto& p : PlacesAround(Coord(c, 0), Coord(c, 1), 1))
+        if (p.type == 1 && hypot(p.x - Coord(c, 0), p.y - Coord(c, 1)) < p.radius) return false;
+    int company = 0;
+    EachCreature([&](void* o) { if (o != c && Traveler(o) && Distance(o, c) < 30) ++company; });
+    if (company) {
+        OverlaySetStatus("Este viajante já tem companhia. Só quem viaja sozinho aceita entrar para o seu grupo");
+        return true;
+    }
+    g_talking = Field<int64_t>(c, kId);
+    OpenDialog(TravelerDialog);
+    return true;
+}
+
 void DismissMercenary(int i) {
+    if (g_mercs[i].met) DeleteFileW(LooksPath(g_mercs[i].seed).c_str());
     g_mercs[i].used = false;  // its creature leaves on the next update
+    g_mercs[i].name[0] = 0;
     SaveMercs();
 }
 
@@ -494,6 +615,11 @@ void AlliesBeforeTick(void* world) {
         if (!HasOrder(a.id) && alive && Distance(c, player) > 80) memcpy(&Field<char>(c, kPos), &Field<char>(player, kPos), 24);
     }
     for (auto& o : g_orders) if (o.id && !Find(o.id)) o.id = 0;
+    static DWORD looked = 0;
+    if (now - looked > 500) {  // the traveller itself leaves the road, today and any other day
+        looked = now;
+        for (auto& m : g_mercs) if (m.used && m.met && m.world == Seed() && Find(m.met)) RemoveSpawn(m.met);
+    }
     if (!alive || hide) return;
 
     if (g_summon) { g_summon = false; Summon(world, player); }
@@ -523,6 +649,7 @@ void AlliesBeforeTick(void* world) {
         void* c = CreateFollower(world, player, PrepareMerc, &m, &next.id);
         if (!c) continue;
         next.kind = kMercenary; next.mercenary = i;
+        m.joining = false;
         m.back = 0;
         *a = next;
         Field<unsigned char>(c, kClass) = (unsigned char)(m.job + 1);

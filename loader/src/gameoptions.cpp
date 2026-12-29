@@ -8,7 +8,7 @@
 //
 // The menu of the game only offers fixed steps. When cwe.ini sets a value, it is written
 // to options.cfg here before the game reads it:
-//   [Display] RenderDistance = 10..300 (%)   0 = keep the game's value
+// (RenderDistance is applied while playing: view.cpp)
 //   [Display] GameMaxFPS     = 30..500      0 = keep the game's value (minTimeStep = 1000/FPS)
 #include "common.h"
 #include <cstdio>
@@ -64,16 +64,11 @@ static int GetKey(const std::string& text, const char* key, int def) {
 
 void ApplyGameOptions() {
     const Config& c = Cfg();
-    if (c.renderDistance <= 0 && c.gameMaxFps <= 0) return;
+    if (c.gameMaxFps <= 0) return;
     std::wstring path = GameDir() + L"options.cfg";
     bool exists = false;
     std::string text = ReadText(path, &exists);
     std::string before = text;
-    if (c.renderDistance > 0) {
-        int v = c.renderDistance < 10 ? 10 : c.renderDistance > 300 ? 300 : c.renderDistance;
-        Log("options.cfg: renderDistance %d -> %d", GetKey(text, "renderDistance", 50), v);
-        SetKey(text, "renderDistance", v);
-    }
     if (c.gameMaxFps > 0) {
         int fps = c.gameMaxFps < 30 ? 30 : c.gameMaxFps > 500 ? 500 : c.gameMaxFps;
         int step = 1000 / fps;

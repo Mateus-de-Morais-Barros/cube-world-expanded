@@ -63,8 +63,7 @@ dos padrões fica em `0x4CE660`; a estrutura:
 | +0x28 | language | 0 | o exe só carrega `dict_en.xml` |
 | +0x2C | minTimeStep | 9 | milissegundos por quadro (9 = 111 FPS) |
 
-O CWE reescreve `renderDistance` e `minTimeStep` antes do jogo ler o arquivo quando
-`RenderDistance`/`GameMaxFPS` estão definidos no `cwe.ini` (`loader/src/gameoptions.cpp`).
+O CWE reescreve `minTimeStep` antes do jogo ler o arquivo quando `GameMaxFPS` está definido no `cwe.ini` (`loader/src/gameoptions.cpp`).
 
 ## Telas da interface (plasma::Widget)
 
@@ -187,7 +186,6 @@ Atributos: TEMPO divide a duração dos golpes (`0x43CAE3`…), RESI reduz dano 
 
 ## Próximos alvos
 
-- Onde `renderDistance` vira número de zonas carregadas (limite seguro acima de 100%).
 - Campo de visão (FOV) da câmera.
 - Classes `cube::Creature`, `cube::Game` (as estruturas publicadas pela comunidade para o
   alpha, de matpow2/cuwo, são um bom ponto de partida).
@@ -447,3 +445,62 @@ Outros: `0x01` porta, `0x0D` a `0x0F` mesas, `0x10` a `0x12` bancos, `0x14` cria
 | `0x446AA0(nível)` | multiplicador da montaria sobre os 11,8 da corrida: `2 - 1/(1 + 0,1 n)`. Nível 10 = 17,7 |
 | `0x61947F` | chamada que limita a velocidade horizontal no voo (gancho) |
 | `0x61AC80` | bater de frente numa parede a mais de 8 blocos/s fecha a asa delta e atordoa |
+
+## Quais cubos a bancada aceita (24/12)
+
+- `0x588500` monta a lista: cubos comuns (tipo 11.10) só do material da arma (`+0x0D`); espíritos (tipo 11.14, materiais `0x80` a `0x83`) com poder de `arma - 10` até `arma`.
+- `0x5887CC` (`lea esi, [eax-0Ah]`) era o limite de baixo; o CWE troca por zero. O de cima continua, e `BenchDraw` (`cubes.cpp`) lista os fortes demais.
+- `0x4C69B0` coloca o cubo: no máximo 32 nas armas de duas mãos e 16 nas outras. Cada cubo soma 0,1 nível nos atributos, qualquer que seja.
+
+## Distância de visão e neblina (`loader/src/view.cpp`, 26/12)
+
+- Em jogo, as opções ficam em gc `+0x170` (`renderDistance` em `+0x180`), lidas ao vivo.
+- `renderDistance` não é distância: é um orçamento de dados de terreno (25 MB x a porcentagem). A thread `0x4690A0` ordena os pedaços por distância, mantém os que cabem e descarta o resto a cada volta.
+- gc `+0x2DC` = 40: a grade tem 40 x 40 pedaços de 32 blocos, criada na abertura. É o teto do alcance, uns 640 blocos.
+- gc `+0x1D4` = distância até o pedaço que falta mais perto, menos 22,4. A neblina usa esse valor.
+- `0x448100(shader, distância)` grava `fogScale = 1 / distância`. Chamadas do mundo: `0x4ADA12`, `0x4B14BD` (nuvens, 1,5x) e `0x4B1AB5`. O próprio jogo passa 1e9 para desenhar sem neblina.
+- O jogo media tudo a partir da câmera (gc `+0x140`); o CWE usa o ponto para onde ela olha (gc `+0x158`, o personagem). Centro da grade: `0x49CF10`, `0x49CF4C`, `0x49CF82`, `0x49CF92`. Alcance: `0x489146` a `0x489177`. Testes do que é desenhado: `0x47F3C0` (terreno) e `0x47F760` (objetos).
+- A neblina sai do vertex shader `0x6FD928`: névoa pela distância 3D e transição para o céu pela horizontal, as duas com `cameraPosition - ponto`. A cópia do CWE soma `c43` (personagem - câmera).
+- `0x4B1564` chama `0x5C4800(mundo, x, y)` = quanto há de nuvens; 0 pula o desenho delas. O CWE devolve 0 com a câmera 60 blocos acima do personagem e olhando para baixo.
+
+## Nível dos pets e Mestre dos mascotes (26/12)
+
+- O pet nasce do item (`+0x10` nível, `+4` experiência). O CWE escreve ali, na cópia em jogador `+0x1D48` e na criatura o nível e a experiência do dono. Sem mexer na cópia, o jogo recriaria o pet.
+- Habilidade (jogador `+0x1138`): `0x5EE7A0` só multiplicava a vida (`+0x178`, padrão 100) por `1 + 0,5 x 0x43C980(n)`, com `0x43C980(n) = 1 - 1/(1 + 0,1 n)`. Nível 5 = +17%, 10 = +25%, teto de 50%.
+- O CWE usa o mesmo bônus nos golpes que os pets dão e recebem (`PetSkill`, em `CweApplyHit`), em todos os espaços. Armadura (`0x43CFF0`) não serve para isso: o multiplicador `+0x184` só vale para parte dela.
+
+## Limite por item e clique preso (27/12)
+
+- `0x43E4A0(criatura, item)` diz se cabe mais um: soma todas as pilhas iguais e o item preso ao cursor. Tipos 1 (poções e comida) e 11 (materiais): até 50. Tipo `0x14` (comida de pet): só 1. Os outros não têm limite. O número está em `0x43E53C` (`cmp ebx, 32h`); o CWE grava 99.
+- Quem consulta: craft (`0x470A15`), pegar do chão (`0x47DAAA`, `0x47DC59`) e `0x497605` / `0x49973E`. `0x46EBE0`, que guarda o item, não confere limite nenhum.
+- Clicar com o direito fora das janelas fecha a tela do jogo no aperto, e o ImGui podia não receber a soltura: ficava com o botão preso e ignorava os cliques seguintes. `ReleaseLostButtons` (overlay.cpp) compara com o estado real do mouse e solta.
+
+## Geração do mundo mais rápida (`loader/src/fastgen.cpp`, 29/12)
+
+Medido voando a 18 blocos/s com visão em 100% (Wine, 2 núcleos): cada zona de 256x256 levava uns 2 s e passou a 1,25 s; o terreno à vista no fim do voo foi de 230 para 420 blocos. O resultado foi comparado com o original, byte a byte, em 300 milhões de chamadas: nenhuma diferença.
+
+| Endereço | O que é |
+|---|---|
+| `0x4C0EF0` | ruído suave `float (double x, double y)`, função pura: o CWE guarda os últimos resultados, uma tabela por thread |
+| `0x5CADE0` | célula do mapa de regiões mais próxima de uma coluna; as contas precisam arredondar como `float` |
+| `0x450C50` | muda o tamanho de uma coluna de blocos: alocava e copiava a cada bloco |
+| `0x59A0E0` | luz `(x0, y0, x1, y1, margem, zona)`: 16 passadas por todos os blocos. O CWE só refaz as colunas ao lado das que mudaram |
+| coluna | 32 bytes: `+0x10` z da base, `+0x18` blocos (4 bytes cada), `+0x1C` quantos |
+
+- O arquivo é compilado com SSE2: no x87 os resultados mudariam, porque o Direct3D 9 deixa a thread principal em precisão simples.
+- A thread do terreno (`0x4690A0`) faz um pedaço por volta (uns 10 ms). A espera da thread principal por travas é menor que 0,1%.
+- Travadas que sobram: atualização do mundo, em boa parte a busca de caminho dos seguidores (`0x5A7EB0`).
+
+## 4 GB de memória (29/12)
+
+O `Cube.exe` não tem a marca `LARGE_ADDRESS_AWARE` e para em 2 GB; com visão em 100% ele já usava 1,36 GB. O instalador liga a marca (byte `PE + 22`, bit `0x20`) só na cópia. Testado com todo o espaço abaixo de 2 GB ocupado de propósito.
+
+## O que vive em cada zona (`loader/src/spawns.h`, 29/12)
+
+- `0x60FBAB` cria as criaturas de `zona + 0x18` que estão perto do jogador e ainda não existem. `SpawnData`: `+0x38` ms até poder voltar (a morte põe 20 minutos), `+0x3C` dia da morte, `+0x40`/`+0x44` horário em que aparece, `+0x48` id. No dia seguinte volta de qualquer jeito.
+- Id = `(zonaY << 24) + (zonaX << 8) + índice`.
+- Viajantes: hostilidade 3 com classe 1 a 4, fora das cidades. Dentro delas são os mestres de classe.
+- Lugares (`0x6023B0` / `0x487DA0`), tipo em `+0x18`: 1 cidade, 2 montanhas, 3 floresta, 4 lago, 5 ruínas (região), 6 cânion, 7 vale, 10 portal, 11 rocha, 12 árvore, 14 ruínas, catacumbas ou palácio. Nível em `+0x24`: todos os monstros do lugar têm esse nível.
+- Missão do próprio jogo no lugar: `+0x30` número, `+0x34` tipo, `+0x38` espécie, `+0x3C` nível, `+0x4C`/`+0x50` zona do alvo.
+- Chefes de masmorra já vêm com `+0x178` entre 400 e 1500 e tamanho perto de 2.
+- Objeto `0x15`: banca de feira, usada como banca de missões. O calçamento das cidades é o bloco de tipo 11.

@@ -16,7 +16,7 @@ struct ImDrawData;
 #include <string>
 #include <vector>
 
-#define CWE_VERSION "0.3.0"
+#define CWE_VERSION "0.4.0"
 
 
 namespace cwe {
@@ -41,7 +41,10 @@ struct Config {
     int  anisotropy = 0;         // 0 = off, 2..16
     bool dpiAware = true;        // render at real pixels on high-DPI screens
     std::wstring windowTitle = L"Cube World Expanded";
-    int  renderDistance = 0;     // 0 = game's option, else % written to options.cfg (10..300)
+    int  renderDistance = 0;     // 0 = game's option, else % (10..300), applied while playing
+    bool fog = true;
+    int  fogDistance = 100;      // % of the distance the game uses (25..300)
+    bool fastWorld = true;       // faster world generation, same worlds
     int  gameMaxFps = 0;         // 0 = game's option, else options.cfg minTimeStep = 1000/fps
 
     // [Overlay]
@@ -70,6 +73,7 @@ struct Config {
     float lootAmount = 1.0f;     // x the items dropped by monsters (0..10)
     bool campfires = true;       // things built by the player
     std::string contractsKey = "J";
+    std::string missionKey = "K"; // dungeon challenge, board of the cities
     bool huntNight = true;
     int huntNightChance = 30;    // % of the nights
     int bossMinutes = 30;        // between wandering bosses, 0 = none
@@ -164,6 +168,8 @@ void InstallGameplayHooks();
 const std::wstring& LevelLabel();   // translated "LVL " (translate.cpp)
 int& CraftQuantity();               // quantity chosen on the crafting screen
 int CraftAffordable(void* craftWidget);  // crafts the inventory allows for the recipe on screen; -1 = unknown
+int CraftRoom(void* widget);        // how many more fit in the bag, -1 = no limit
+static const int kMaxStack = 99;    // of one item in the bag (the game: 50)
 bool CraftScreenVisible();          // ui_hooks.cpp: blueprint (crafting) widget drawn this frame
 void* CraftWidget();
 bool OverlayWantsMouse();
@@ -185,6 +191,8 @@ void MapUpdate();                   // once per frame: visited points, last deat
 int TravelCost(double x, double y);  // copper
 int PlayerCoins();
 struct City { std::string name; double x, y, radius; };
+struct Place { std::string name; double x, y, radius; int type, kind, level, cellX, cellY; };  // type: 1 city, 11, 12, 14 dungeons
+std::vector<Place> PlacesAround(double x, double y, int reach);
 std::vector<City> VisitedCities();  // cities the player has been to, near the player or the map's centre
 bool BeenThere(double x, double y);  // the bright part of the map
 bool TravelTo(double x, double y);
@@ -258,6 +266,25 @@ void InstallEvents();
 void EventsBeforeTick(void* world);
 void GliderBeforeTick(void* world, int ms);
 void InstallGlider();
+void ViewUpdate();                 // view.cpp
+int ViewBlocks();                  // terrain in sight, in blocks; 0 outside a world
+void InstallView();
+void InstallFastGen();             // fastgen.cpp
+
+// perf.cpp
+struct PerfReport {
+    float fps, lowFps;              // last minute: average, average of the slowest 1% of the frames
+    int hitches;                    // in the last minute
+    float part[4], workMs;          // ms per frame: world, waiting for other threads, graphics card, sleeping; all but the sleep
+    int memoryMb, memoryMaxMb;      // address space
+};
+PerfReport GetPerfReport();
+void PerfFrame(double ms, bool playing);
+void PerfSleep(double ms);
+void PerfCard(double ms);
+void PerfWorldBegin();
+void PerfWorldEnd();
+void InstallPerf();
 void EventsKill(void* victim, void* kill);
 void ContractsRefresh();
 bool ContractOffer(int i, std::string* text, int* coins);
@@ -267,6 +294,42 @@ void ContractDrop();
 bool HuntNight(int* kills, int* goal);
 bool WanderingBoss(std::string* name, int* level, double* x, double* y);
 void OpenExpansion();  // overlay.cpp: the F9 panel on that page
+
+int EventsRandom(int n);
+void EventsReward(int level, int rarity);          // an item to the bag, world locked
+
+// overlay.cpp: a window of ours in the middle of the screen, with the mouse, until CloseMenu()
+void OpenDialog(void (*draw)());
+
+// dungeon.cpp
+void DungeonTick(void* player);
+void DungeonKill(void* victim, void* kill);
+void DungeonReset();
+bool DungeonKey();
+bool DungeonVisible();
+bool DungeonLine(char* text, size_t size, bool* urgent);
+bool DungeonBoss(double* x, double* y);
+int DungeonRecord(int* wins);
+const char* DungeonDifficulty(int i);
+
+// quests.cpp
+const int kBoardObject = 0x15;                     // a market stand
+void QuestTick(void* player);
+void QuestKill(void* victim);
+void QuestDungeon(const Place& p, int difficulty);
+void QuestReset();
+bool QuestKey();
+int QuestCount();
+bool QuestLine(int i, char* text, size_t size, bool* ready);
+bool QuestPlace(int i, double* x, double* y, bool cities);  // cities: also where to go back to
+bool QuestBoard(double* x, double* y);
+bool QuestAtBoard();
+float QuestTravelDiscount(double x, double y);
+void QuestList();
+bool WorldObject(int type, const float* size, const int64_t* pos, int turn);  // campfire.cpp: puts it there if it is missing
+
+// allies.cpp: travellers met in the world
+bool TravelerTalk(void* creature);                 // false = not one of them
 
 // pets.cpp, for allies.cpp
 void* CreateFollower(void* world, void* player, void (*prepare)(void* creature, void* data), void* data, int64_t* outId);
@@ -297,6 +360,7 @@ int MostSpirits();
 int MostRaised();
 int MercenaryPrice();
 const char* MercenaryJob(int job);
+const char* MercenaryName(int i);    // "" = hired from the menu
 bool MercenaryAt(int i, int* job, float* life, float* maxLife, int* seconds);
 void HireMercenary(int job);
 void DismissMercenary(int i);
@@ -324,6 +388,9 @@ void InstallStrategy();
 void InstallBackground();
 
 // trainer.cpp
+bool BenchVisible();                // customizing a weapon
+void BenchDraw();
+std::string ItemLabel(const unsigned char* item);  // name in the game, UTF-8
 void InstallCubes();               // cubes.cpp
 void InstallTrainer();
 void SelectorKeys(unsigned char* keys);  // movement.cpp: potions while walking
@@ -340,6 +407,7 @@ void ModsDraw();
 bool ModsTab();  // page "Expansão" of the F9 panel; true when a setting changed
 void PetsBeforeTick(void* world);   // game thread, before each world update
 PetStatus PetSlot(int slot);
+float PetSkill(int64_t id);        // bonus of the Pet Master skill, 1 if it is not a pet of the player
 bool MainPetPresent();
 bool HoldingPet();                  // the mouse carries a pet item
 void PetSlotClick(int slot);        // put / take / exchange with the held item

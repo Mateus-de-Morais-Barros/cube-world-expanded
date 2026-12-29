@@ -69,7 +69,7 @@ SPEECH = {
     "skill:level": "% % [NV @level $number] %",
     "skill:nextlevel": "% % [Próximo nível $stress] %",
     "description:SkillPetTaming": ["[Mestre dos mascotes $stress]", "Seus mascotes ficam mais fortes."],
-    "details:SkillPetTaming": "A vida do seu mascote aumenta em [@health $number].",
+    "details:SkillPetTaming": "A vida, o dano e a defesa dos seus mascotes aumentam em [@health $number].",
     "description:SkillPetRiding": ["[Montaria $stress]", "Permite montar em mascotes para viajar mais rápido."],
     "details:SkillPetRiding": "Sua velocidade de montaria é de [@ridingspeed $number].",
     "description:SkillClimbing": ["[Escalada $stress]", "Permite escalar paredes íngremes com mais eficiência."],

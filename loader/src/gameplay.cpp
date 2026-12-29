@@ -149,6 +149,42 @@ int CraftAffordable(void* widget) {
     return CraftsPossible(*(void**)((char*)widget + 0x294), (char*)widget + 0x288);
 }
 
+// ---- how many of one item fit in the bag ----
+// 0x43E4A0(creature, item) says if one more can be taken: consumables, materials and pet food
+// (types 1, 11 and 0x14) up to 50, adding what is held by the mouse; pet food only 1.
+static const ULONG_PTR kStackLimit = 0x43E53C;  // cmp ebx, 32h
+static int g_stackLimit = 50;
+static bool RaiseStackLimit() {
+    auto code = (unsigned char*)Addr(kStackLimit);
+    DWORD old;
+    if (code[0] != 0x83 || code[1] != 0xFB || code[2] != 0x32 || !VirtualProtect(code, 3, PAGE_EXECUTE_READWRITE, &old)) return false;
+    code[2] = (unsigned char)kMaxStack;
+    VirtualProtect(code, 3, old, &old);
+    FlushInstructionCache(GetCurrentProcess(), code, 3);
+    g_stackLimit = kMaxStack;
+    return true;
+}
+
+// How many more of the recipe's item the player can carry; -1 = no limit.
+int CraftRoom(void* widget) {
+    if (!Readable(widget, 0x298)) return -1;
+    auto item = (const unsigned char*)widget + 0x16C;
+    auto gc = (const unsigned char*)GameControllerPtr();
+    if (!gc || (item[0] != 1 && item[0] != 11)) return -1;
+    auto player = *(const unsigned char* const*)(gc + 0x8006D0);
+    if (!Readable(player + 0x11DC, 0x20)) return -1;
+    auto match = (ItemMatch_t)Addr(kFnItemMatch);
+    int have = match(player + 0x11EC, item) ? *(const int*)(player + 0x11E8) : 0;
+    auto pages = *(const unsigned char* const*)(player + 0x11DC), pagesEnd = *(const unsigned char* const*)(player + 0x11E0);
+    if (!pages || pagesEnd < pages || (pagesEnd - pages) / 12 > 64) return -1;
+    for (auto page = pages; page < pagesEnd; page += 12) {
+        auto b = *(const unsigned char* const*)page, e = *(const unsigned char* const*)(page + 4);
+        if (!b || e < b || (e - b) / 0x11C > 512) continue;
+        for (auto slot = b; slot < e; slot += 0x11C) if (match(slot + 4, item)) have += *(const int*)slot;
+    }
+    return have < g_stackLimit ? g_stackLimit - have : 0;
+}
+
 // 0x4709C0 plays its sounds through 0x484350 (thiscall: id, position, volume, pitch):
 //   0x59 item crafted, 0x5A bonus potion, 0x31 inventory full (nothing is consumed then).
 // While a batch runs each sound is played once, and "inventory full" ends the batch.
@@ -476,7 +512,7 @@ static void SaveKept() {
     fclose(f);
 }
 
-static std::string ItemLabel(const unsigned char* item) {
+std::string ItemLabel(const unsigned char* item) {
     auto gc = (char*)GameControllerPtr();
     MsvcWString text;
     text.cap = 7; text.size = 0; text.buf[0] = 0;
@@ -627,9 +663,10 @@ void InstallGameplayHooks() {
     recipes &= PatchCallSite(0x4975B6, kFnBuildRecipes, (void*)CweStationRecipesHook);
     recipes &= PatchCallSite(0x488BF9, kFnBuildRecipes, (void*)CweAllRecipesHook, 0xE9);
     bool compare = InstallCompare();
+    bool stack = RaiseStackLimit();
     auto st = [](bool ok) { return ok ? "ok" : "FALHOU"; };
     Log("Gameplay: nivel do monstro=%s comida de pet=%s craft em quantidade=%s som do craft=%s", st(level), st(food), st(craft), st(sound));
-    Log("Gameplay: receitas por estacao=%s comparar itens=%s", st(recipes), st(compare));
+    Log("Gameplay: receitas por estacao=%s comparar itens=%s pilha de %d=%s", st(recipes), st(compare), kMaxStack, st(stack));
 }
 
 } // namespace cwe

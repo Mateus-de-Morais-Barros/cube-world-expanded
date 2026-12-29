@@ -2445,7 +2445,7 @@
   </speech>
 
   <speech key="details:SkillPetTaming">
-    A vida do seu mascote aumenta em [@health $number].
+    A vida, o dano e a defesa dos seus mascotes aumentam em [@health $number].
   </speech>
 
   <speech key="description:SkillPetRiding">

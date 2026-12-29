@@ -47,7 +47,8 @@ F9, F12, J, N, H e Z podem ser trocadas no `cwe.ini`.
 ## O que o mod traz
 
 ### Grupo e combate
-- **Mais pets:** espaços extras nos níveis 5, 10 e 20. Todos seguem, lutam e ganham experiência.
+- **Mais pets:** espaços extras nos níveis 5, 10 e 20. Todos seguem e lutam.
+- **Pets no seu nível:** todo pet equipado fica com o nível do dono, então dá para trocar de pet à vontade. A habilidade Mestre dos mascotes melhora vida, dano e defesa.
 - **Pets que defendem:** eles atacam quem bate em você.
 - **Contratados:** até 4 aliados (guerreiro, arqueiro, mago, ladino) no seu nível.
 - **Invocador:** chama espíritos dos seus pets por 60 segundos.
@@ -61,6 +62,9 @@ F9, F12, J, N, H e Z podem ser trocadas no `cwe.ini`.
 - **Mestres de classe:** converse com o mestre no centro da cidade para mudar de classe ou de especialização, de graça.
 
 ### Mundo
+- **Masmorras no seu nível:** em ruínas, catacumbas, palácios, árvores e rochas gigantes, aperte **K** para um desafio em 4 dificuldades. Vença o chefe e escolha 1 de 3 prêmios.
+- **Missões das cidades:** uma banca perto do centro tem quatro pedidos por dia. A reputação em cada cidade aumenta os prêmios e barateia a viagem até ela.
+- **Viajantes:** fale com quem você encontra sozinho pelo mundo (**R**) e contrate para o grupo, com a aparência e o equipamento que ele tem.
 - **Contratos:** derrote certos monstros por moedas e um item.
 - **Noite de caça:** em algumas noites os monstros ficam mais fortes e valem o dobro.
 - **Chefe errante:** aparece no mapa, até 10 níveis acima do seu.
@@ -74,7 +78,9 @@ F9, F12, J, N, H e Z podem ser trocadas no `cwe.ini`.
 - **Poções:** troque de poção sem parar de andar (**Tab**, depois **A/D** ou a roda do mouse).
 - **Personalização de armas:** os cubos adicionados ficam com a cor do material da arma.
 - **Craft em quantidade:** faça até 99 itens de uma vez.
+- **Pilhas de 99:** poções e materiais acumulam até 99 por item na mochila (o jogo parava em 50).
 - **Informações:** nível do monstro, qual pet cada comida doma e comparação com o item equipado.
+- **Espíritos nas armas:** os mais fracos que a arma agora servem, e a bancada mostra qual poder os mais fortes pedem.
 - **Loja:** venda de uma vez os equipamentos fracos da mochila. Você escolhe as raridades, o que for melhor que o equipado fica guardado, e dá para marcar item por item.
 - **Câmera:** até 50 vezes mais longe, e o cenário some quando esconde o personagem.
 - **Lanterna:** o dobro do alcance, ajustável até 4 vezes.
@@ -86,7 +92,9 @@ F9, F12, J, N, H e Z podem ser trocadas no `cwe.ini`.
 
 ### Técnica
 - **Tela:** tela cheia sem borda, imagem nítida com escala do Windows, VSync, MSAA e filtro anisotrópico.
-- **Desempenho:** mais de 111 FPS, distância de visão maior e DXVK opcional.
+- **Desempenho:** mais de 111 FPS e DXVK opcional. O mundo é gerado mais rápido, com o mesmo resultado, e o jogo pode usar 4 GB de memória.
+- **Medidor:** FPS, travadas, memória e o que ocupa cada quadro em F9 > Info. Cada travada fica no log com a causa.
+- **Visão e neblina:** distância de visão até 300% e neblina ajustável ou desligada, sem reiniciar (F9 > Vídeo).
 - **Português do Brasil** em menus, itens, criaturas e missões.
 - **Backup automático** dos saves, ao abrir e a cada 10 minutos.
 - **Controle de Xbox** (XInput), com botões configuráveis.

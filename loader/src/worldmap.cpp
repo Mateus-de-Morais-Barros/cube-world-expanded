@@ -247,6 +247,31 @@ static void CitiesAround(void* gc, double bx, double by, std::vector<City>& out)
         }
 }
 
+// Any named place within `reach` cells of 2048 blocks. Not only the ones already visited.
+std::vector<Place> PlacesAround(double bx, double by, int reach) {
+    std::vector<Place> out;
+    void* gc = GameControllerPtr();
+    if (!gc) return out;
+    void* map = (char*)gc + 0x800D44;
+    int cx = (int)(bx / 2048.0), cy = (int)(by / 2048.0);
+    for (int x = cx - reach; x <= cx + reach; ++x)
+        for (int y = cy - reach; y <= cy + reach; ++y) {
+            char* at = ((MapCell_t)Addr(0x6023B0))(map, x, y);
+            if (!at || !Field<int>(at, 0x18)) continue;
+            Place p;
+            p.cellX = x; p.cellY = y;
+            p.x = (double)Field<int64_t>(at, 0) / 65536.0;
+            p.y = (double)Field<int64_t>(at, 8) / 65536.0;
+            p.radius = Field<float>(at, 0x10);
+            p.type = Field<int>(at, 0x18);
+            p.kind = Field<int>(at, 0x1C);
+            p.level = Field<int>(at, 0x24);
+            p.name = PlaceName(gc, at);
+            out.push_back(p);
+        }
+    return out;
+}
+
 std::vector<City> VisitedCities() {
     static std::vector<City> list;
     static DWORD last = 0;
@@ -273,8 +298,8 @@ int PlayerCoins() {
 int TravelCost(double x, double y) {
     double px, py;
     if (Cfg().travelCost <= 0 || !PlayerPosition(&px, &py)) return 0;
-    int cost = (int)(hypot(x - px, y - py) * Cfg().travelCost / 100.0);
-    return cost < 1 ? 1 : cost;
+    int cost = (int)(hypot(x - px, y - py) * Cfg().travelCost / 100.0 * QuestTravelDiscount(x, y));
+    return cost < 0 ? 0 : cost;
 }
 // Same steps as the game's own travel between teleport stones (0x47DF5A): lock the world, write
 // the position with z = 0 (the game lifts the player to the ground), unlock, close the map.

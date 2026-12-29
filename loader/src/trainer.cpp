@@ -41,6 +41,7 @@ static void TogglePanel() {
 
 static void __cdecl OnTalk(void* creature) {
     if (!creature || Field<unsigned char>(creature, kHostility) != 3) return;
+    if (TravelerTalk(creature)) return;
     int job = Field<unsigned char>(creature, kClass);
     if (job < 1 || job > 4) return;
     g_class = job == 2 && Field<unsigned char>(Player(), kClass) == 4 ? 4 : job;

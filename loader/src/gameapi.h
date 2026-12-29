@@ -39,6 +39,8 @@ inline double Distance(void* a, void* b) {
     double x = Coord(a, 0) - Coord(b, 0), y = Coord(a, 1) - Coord(b, 1);
     return sqrt(x * x + y * y);
 }
+inline double Distance2(double x, double y) { return hypot(Coord(Player(), 0) - x, Coord(Player(), 1) - y); }  // from the player
+inline int Today() { return Field<int>(World(), 0x800160); }
 inline void Sound(int id = 0x55) { ((UiSound_t)Addr(0x484320))(Gc(), id); }
 inline int Seed() { return Field<int>(Gc(), 0x800A50); }
 inline void GiveItem(const void* item) {

@@ -261,6 +261,7 @@ static DWORD g_lastTick = 0;
 static int g_waitLeft = 0;          // game ms still to skip
 
 static void __fastcall Hook_WorldTick(void* world, void* /*edx*/, int ms, void* a, int b) {
+    PerfWorldBegin();
     g_world = world;
     g_lastTick = GetTickCount();
     // world+0xA4 == 0: no world loaded, the game pins the clock at 9:00.
@@ -282,6 +283,7 @@ static void __fastcall Hook_WorldTick(void* world, void* /*edx*/, int ms, void* 
     AlliesBeforeTick(world);
     GliderBeforeTick(world, ms);
     ((WorldTick_t)Addr(kFnWorldTick))(world, ms, a, b);
+    PerfWorldEnd();
 }
 
 static bool InOwnWorld() { return g_world && GetTickCount() - g_lastTick < 1000 && Field<int>(g_world, 0xA4); }
@@ -307,6 +309,9 @@ bool Waiting() { return g_waitLeft > 0; }
 void InstallMovementHooks() {
     g_delta = (ULONG_PTR)GetModuleHandleW(nullptr) - kImageBase;
     InstallGlider();
+    InstallView();
+    InstallFastGen();
+    InstallPerf();
     bool camera = HookWheel(), windows = HookWalking(), clock = true;
     bool selector = !Cfg().windowsWhileMoving || HookSelector();
     for (ULONG_PTR site : kCallWorldTick) clock &= PatchCallSite(site, kFnWorldTick, (void*)Hook_WorldTick);

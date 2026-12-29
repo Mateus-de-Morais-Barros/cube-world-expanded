@@ -116,7 +116,10 @@ static bool KeyPressed(int vk) {
     return pressed;
 }
 
+static void (*g_dialog)() = nullptr;  // drawn instead of the settings
+
 static void SetMenu(bool open) {
+    if (!open) g_dialog = nullptr;
     if (open == g_menu) return;
     g_menu = open;
     ImGuiIO& io = ImGui::GetIO();
@@ -236,6 +239,20 @@ static void TabVideo() {
     }
     ui::Hint("Texturas mais nítidas vistas de lado. Vale na hora.");
 
+    ui::Heading("Visão");
+    if (ui::IntOrOff("Distância de visão", &c.renderDistance, 10, 300, 10, "%d%%", "a do jogo")) g_dirty = true;
+    ui::Hint("Quanto terreno fica carregado. Vale na hora: aumentar leva alguns segundos para o mundo aparecer. "
+             "O menu do jogo vai só até 100%; acima de 150% pode pesar.");
+    if (int blocks = ViewBlocks()) {
+        char now[32];
+        snprintf(now, sizeof(now), "%d blocos", blocks);
+        ui::Value("Terreno à vista", now);
+    }
+    if (ui::Toggle("Neblina", &c.fog)) g_dirty = true;
+    ui::Hint("Sem neblina, dá para ver a borda onde o terreno carregado termina.");
+    if (c.fog && ui::Int("Distância da neblina", &c.fogDistance, 25, 300, 25, "%d%%")) g_dirty = true;
+    ui::Hint("100% = a do jogo, que cobre a borda do terreno. Menos = mais fechada. Mais = mais longe, e a borda aparece.");
+
     ui::Heading("Vale ao reiniciar o jogo");
     const char* vs[] = { "O jogo decide", "Desligado", "Ligado" };
     int v = c.vsync + 1;
@@ -245,8 +262,6 @@ static void TabVideo() {
     if (ui::Choice("Antisserrilhado", &aaIdx, aa, 5)) {
         const int vals[] = { -1, 0, 2, 4, 8 }; c.msaa = vals[aaIdx]; g_dirty = true;
     }
-    if (ui::IntOrOff("Distância de visão", &c.renderDistance, 10, 300, 10, "%d%%", "a do jogo")) g_dirty = true;
-    ui::Hint("O menu do jogo vai só até 100%. Aqui dá para passar disso (experimental: acima de 150% pode pesar).");
     if (ui::IntOrOff("FPS máximo do jogo", &c.gameMaxFps, 30, 360, 1, "%d FPS", "o do jogo")) g_dirty = true;
     ui::Hint("O jogo trava em 111 FPS por padrão. Suba para monitores de 144 Hz ou mais.");
 
@@ -503,17 +518,52 @@ static void TabLanguage() {
     ui::Value("Arquivos trocados", n);
 }
 
+static void SectionPerf() {
+    const Stats& s = GetStats();
+    const PerfReport r = GetPerfReport();
+    char text[160];
+    ui::Heading("Desempenho");
+    if (r.fps > 0) {
+        snprintf(text, sizeof(text), "%.0f (média %.0f)", s.fps, r.fps);
+        ui::Value("FPS", text);
+        snprintf(text, sizeof(text), "%.0f FPS", r.lowFps);
+        ui::Value("Pior 1% do tempo", text);
+        snprintf(text, sizeof(text), "%d no último minuto", r.hitches);
+        ui::Value("Travadas", text);
+    } else {
+        snprintf(text, sizeof(text), "%.0f", s.fps);
+        ui::Value("FPS", text);
+    }
+    snprintf(text, sizeof(text), "%.1f de %.0f GB", r.memoryMb / 1024.0, r.memoryMaxMb / 1024.0);
+    ui::Value("Memória do jogo", text);
+    if (r.memoryMaxMb < 3000) ui::Note("Este Cube.exe está limitado a 2 GB. Rode o cwe-install.exe de novo para liberar 4 GB.");
+    if (r.fps > 0 && r.workMs > 0) {
+        ui::Heading("O que ocupa cada quadro");
+        const char* const names[] = { "Mundo (monstros, pets)", "Espera pelo terreno", "Placa de vídeo" };
+        float rest = r.workMs;
+        for (int i = 0; i < 3; ++i) {
+            float ms = r.part[i] > 0 ? r.part[i] : 0;
+            rest -= ms;
+            snprintf(text, sizeof(text), "%.1f ms (%.0f%%)", ms, ms * 100 / r.workMs);
+            ui::Value(names[i], text);
+        }
+        if (rest < 0) rest = 0;
+        snprintf(text, sizeof(text), "%.1f ms (%.0f%%)", rest, rest * 100 / r.workMs);
+        ui::Value("Preparar o desenho", text);
+        ui::Note("Cada travada fica anotada no Log com a causa.");
+    }
+}
+
 static void TabInfo() {
     const Stats& s = GetStats();
     char text[160];
+    SectionPerf();
     TabLanguage();
     ui::Heading("Sobre");
     ui::Value("Cube World Expanded", CWE_VERSION);
     snprintf(text, sizeof(text), "%dx%d", s.bbWidth, s.bbHeight);
     ui::Value("Resolução", text);
     ui::Value("Modo", s.windowed ? "janela" : "tela cheia exclusiva");
-    snprintf(text, sizeof(text), "%.0f (%.1f ms)", s.fps, s.frameMs);
-    ui::Value("FPS", text);
     snprintf(text, sizeof(text), "F%d", Cfg().screenshotKey - VK_F1 + 1);
     ui::Value("Captura de tela", text);
     ui::Heading("Tempo de cada quadro");
@@ -554,12 +604,33 @@ static void Settings(float footer) {
 
 void CloseMenu() { SetMenu(false); }
 
+void OpenDialog(void (*draw)()) {
+    g_dialog = draw;
+    SetMenu(true);
+}
+static void DrawDialog() {
+    ImGuiIO& io = ImGui::GetIO();
+    ImGui::SetNextWindowSizeConstraints(ImVec2(ui::Px(620), 0), ImVec2(ui::Px(620), io.DisplaySize.y - ui::Px(60)));
+    ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x * 0.5f, io.DisplaySize.y * 0.5f), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
+    bool open = true;
+    if (ui::Begin("###cwedialog", ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoMove, IM_COL32(0, 0, 0, 225))) {
+        ImGui::PushTextWrapPos(ui::Px(600));
+        g_dialog();
+        if (ui::Button("Fechar")) open = false;
+        ImGui::PopTextWrapPos();
+    }
+    ui::End();
+    ui::Cursor(ImGui::GetForegroundDrawList(), io.MousePos);
+    if (!open) SetMenu(false);
+}
+
 void OpenExpansion() {
     g_forceTab = 2;
     SetMenu(true);
 }
 
 static void DrawMenu() {
+    if (g_dialog) { DrawDialog(); return; }
     ImGuiIO& io = ImGui::GetIO();
     float h = io.DisplaySize.y - ui::Px(140);
     if (h > ui::Px(640)) h = ui::Px(640);
@@ -644,7 +715,9 @@ static void DrawCraftSelector() {
     int& qty = CraftQuantity();
     int maxQty = Cfg().craftMax < 1 ? 1 : Cfg().craftMax;
     int afford = CraftAffordable(CraftWidget());
+    int room = CraftRoom(CraftWidget());
     int limit = afford < 1 ? 1 : afford < maxQty ? afford : maxQty;
+    if (room >= 0 && limit > room) limit = room < 1 ? 1 : room;
     if (qty > limit) qty = limit;
     if (qty < 1) qty = 1;
 
@@ -652,7 +725,9 @@ static void DrawCraftSelector() {
     ImGui::SetNextWindowSize(ImVec2(ui::Px(400), ui::Px(130)));
     if (ui::Begin("###cwecraft", ImGuiWindowFlags_NoSavedSettings)) {
         ui::Int("Quantidade", &qty, 1, limit, 1, "%d");
-        if (afford == 0) ui::Text(ui::kRed, "Faltam ingredientes");
+        if (room == 0) ui::Text(ui::kRed, "Mochila cheia: o limite é %d por item", kMaxStack);
+        else if (afford == 0) ui::Text(ui::kRed, "Faltam ingredientes");
+        else if (afford > 0 && room > 0 && room < afford) ui::Text(ui::kGrey, "Só cabem mais %d na mochila", room);
         else if (afford > 0) ui::Text(ui::kGrey, "Dá para fazer %d", afford);
         else ui::Text(ui::kGrey, "Um item por vez");
         ImGui::SetCursorPosY(ImGui::GetWindowHeight() - ui::Px(56));
@@ -855,6 +930,9 @@ static void DrawBigMap() {
     int bossLevel;
     double bx, by;
     if (WanderingBoss(&boss, &bossLevel, &bx, &by) && MapToScreen(true, bx, by, &x, &y)) ui::Marker(dl, ImVec2(x, y), 11.0f, IM_COL32(190, 60, 230, 255), "!");
+    if (DungeonBoss(&bx, &by) && MapToScreen(true, bx, by, &x, &y)) ui::Marker(dl, ImVec2(x, y), 11.0f, IM_COL32(230, 60, 60, 255), "!");
+    for (int i = 0; i < QuestCount(); ++i)
+        if (QuestPlace(i, &bx, &by, true) && MapToScreen(true, bx, by, &x, &y)) ui::Marker(dl, ImVec2(x, y - 24), 12.0f, IM_COL32(60, 200, 90, 255), "?");
     for (auto& w : Waypoints()) {
         if (!MapToScreen(true, w.x, w.y, &x, &y)) continue;
         MarkerText(number, w.number);
@@ -928,6 +1006,9 @@ static void DrawMiniMap() {
     std::string boss;
     int bossLevel;
     double bx, by;
+    if (DungeonBoss(&bx, &by)) ui::Marker(dl, put(bx, by, &edge), 9.0f, IM_COL32(230, 60, 60, 255), "!");
+    for (int i = 0; i < QuestCount(); ++i) if (QuestPlace(i, &bx, &by, false)) ui::Marker(dl, put(bx, by, &edge), 8.0f, IM_COL32(60, 200, 90, 255), "?");
+    if (QuestBoard(&bx, &by)) ui::Marker(dl, put(bx, by, &edge), 8.0f, IM_COL32(230, 180, 60, 255), "?");
     if (WanderingBoss(&boss, &bossLevel, &bx, &by)) ui::Marker(dl, put(bx, by, &edge), 9.0f, IM_COL32(190, 60, 230, 255), "!");
     for (auto& w : Waypoints()) {
         ImVec2 p = put(w.x, w.y, &edge);
@@ -1029,7 +1110,7 @@ static void DrawPetSlots() {
             else if (!pet.state) ImGui::TextUnformatted("Slot de pet: solte um pet aqui");
             else {
                 ui::Text(ui::kCyan, "%s nv %d", PetName(pet).c_str(), pet.level);
-                if (pet.nextXp > 0) ui::Text(ui::kGrey, "Experiência: %d / %d", pet.xp, pet.nextXp);
+                ui::Text(ui::kGrey, "O nível acompanha o seu.");
                 ui::Text(ui::kGrey, "Clique: pegar. Botão direito: devolver ao inventário.");
             }
             ui::EndTip();
@@ -1047,10 +1128,10 @@ static bool ExtrasVisible() {
     for (int i = 0; i < kPetSlots; ++i) if (PetSlot(i).state >= 2) return true;
     float p;
     double x, y;
-    if (ShopButtonVisible() || BigMapVisible() || TrainerVisible() || PlayerDrinking(&p) || ModsVisible()) return true;
+    if (ShopButtonVisible() || BigMapVisible() || TrainerVisible() || BenchVisible() || PlayerDrinking(&p) || ModsVisible()) return true;
     std::string boss;
     int level;
-    if (MiniMapVisible() && WanderingBoss(&boss, &level, &x, &y)) return true;
+    if (MiniMapVisible() && (WanderingBoss(&boss, &level, &x, &y) || DungeonVisible() || QuestCount() || QuestBoard(&x, &y))) return true;
     return MiniMapVisible() && (WalkTarget(&x, &y) || !Waypoints().empty());
 }
 
@@ -1071,6 +1152,7 @@ static void DrawExtras() {
     else { g_mapMenu = false; if (MiniMapVisible()) DrawMiniMap(); }
     if (ShopButtonVisible()) DrawShop();
     TrainerDraw();
+    BenchDraw();
     if (PlayerDrinking(&progress)) DrawDrinking(progress);
     if (InventoryOpen()) DrawPetSlots();
     DrawPetPanels();
@@ -1146,9 +1228,26 @@ static bool g_embeddedDone = false;  // overlay already drawn inside the game's 
 // Builds the ImGui frame and draws it. Inside the game's own UI pass (insideGameUi) the game
 // is already in BeginScene on its render target, and its mouse cursor is drawn afterwards,
 // so the cursor stays on top of our panel.
+// The mouse messages only reach our windows while one of them is open. A right click outside them
+// closes the game's window on the way down, so ImGui never hears the button going up, takes it as
+// still held and ignores every click from then on. The real state of the buttons ends that.
+static void ReleaseLostButtons() {
+    static const int keys[] = { VK_LBUTTON, VK_RBUTTON, VK_MBUTTON, VK_XBUTTON1, VK_XBUTTON2 };
+    ImGuiIO& io = ImGui::GetIO();
+    bool swapped = GetSystemMetrics(SM_SWAPBUTTON) != 0;
+    static int gone[5] = {};
+    for (int i = 0; i < 5; ++i) {
+        int key = keys[swapped && i < 2 ? 1 - i : i];
+        bool lost = io.MouseDown[i] && !(GetAsyncKeyState(key) & 0x8000);
+        gone[i] = lost ? gone[i] + 1 : 0;
+        if (gone[i] == 3) { io.AddMouseButtonEvent(i, false); gone[i] = 0; }  // not a message still on its way
+    }
+}
+
 static void BuildAndRender(IDirect3DDevice9* dev, bool insideGameUi, bool panel, bool randomButton, bool craft) {
     ImGui_ImplDX9_NewFrame();
     ImGui_ImplWin32_NewFrame();
+    ReleaseLostButtons();
     ImGuiIO& io = ImGui::GetIO();
     // Draw in the game's resolution even when the window is stretched to the monitor.
     if (GetStats().bbWidth > 0) io.DisplaySize = ImVec2((float)GetStats().bbWidth, (float)GetStats().bbHeight);

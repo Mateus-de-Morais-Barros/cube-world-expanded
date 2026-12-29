@@ -37,6 +37,7 @@ static int KeyEvent(const std::string& name, bool hold = false) {
 }
 
 void ModsUpdate(bool focused) {  // once per frame, outside the world update
+    ViewUpdate();
     CampfireUpdate();
     BuildUpdate(focused);
     TrainerUpdate();
@@ -44,6 +45,10 @@ void ModsUpdate(bool focused) {  // once per frame, outside the world update
     bool accept = focused && !MenuOpen() && !TypingInGame() && InWorld();
     if (KeyEvent(Cfg().contractsKey)) {
         if (accept) OpenExpansion();
+        else if (focused && MenuOpen() && !ImGui::GetIO().WantTextInput) CloseMenu();
+    }
+    if (KeyEvent(Cfg().missionKey)) {
+        if (accept) { if (!QuestKey() && !DungeonKey()) OverlaySetStatus("Aqui não há masmorra nem banca de missões"); }
         else if (focused && MenuOpen() && !ImGui::GetIO().WantTextInput) CloseMenu();
     }
     if (KeyEvent(Cfg().strategyKey) && accept) StrategyToggle();
@@ -55,7 +60,7 @@ bool ModsVisible() {
     std::string name;
     int a, b, c;
     double x, y;
-    return CampfirePrompt(text, sizeof(text)) || (MiniMapVisible() && (Cfg().path || StrategyOn() || ContractActive(&name, &a, &b, &c) || HuntNight(&a, &b) || WanderingBoss(&name, &a, &x, &y)));
+    return CampfirePrompt(text, sizeof(text)) || (MiniMapVisible() && (DungeonVisible() || QuestCount() || QuestBoard(&x, &y) || Cfg().path || StrategyOn() || ContractActive(&name, &a, &b, &c) || HuntNight(&a, &b) || WanderingBoss(&name, &a, &x, &y)));
 }
 
 static void CentredText(ImDrawList* dl, float y, ImU32 color, const char* text) {
@@ -71,9 +76,9 @@ void ModsDraw() {
     char text[256];
     if (CampfirePrompt(text, sizeof(text))) CentredText(dl, h - 215.0f, ui::kWhite, text);
 
-    // Events, one line each, under the minimap.
+    // Events, one line each, under the minimap and the box where the game shows a mission of its own.
     if (!MiniMapVisible() || BigMapVisible()) return;
-    float right = ImGui::GetIO().DisplaySize.x - ui::Px(20), y = ui::Px(400);
+    float right = ImGui::GetIO().DisplaySize.x - ui::Px(20), y = 490.0f;
     auto line = [&](ImU32 color, const char* s) {
         ImVec2 size = ImGui::CalcTextSize(s);
         dl->AddText(ImVec2((float)(int)(right - size.x), y), color, s);
@@ -86,6 +91,10 @@ void ModsDraw() {
         snprintf(text, sizeof(text), "%s (%d/%d)", name.c_str(), done, need);
         line(ui::kCyan, text);
     }
+    bool urgent;
+    if (QuestAtBoard()) { snprintf(text, sizeof(text), "[%s] Banca de missões", Cfg().missionKey.c_str()); CentredText(dl, h - 240.0f, ui::kWhite, text); }
+    else if (InWorld() && DungeonLine(text, sizeof(text), &urgent)) line(urgent ? ui::kGreen : ui::kOrange, text);
+    if (InWorld()) for (int i = 0; QuestLine(i, text, sizeof(text), &urgent); ++i) line(urgent ? ui::kGreen : ui::kWhite, text);
     if (PathStatus(&done, &need, &coins)) {
         const char* who = Cfg().path == 1 ? "Espíritos" : "Erguidos";
         if (coins) snprintf(text, sizeof(text), "%s %d/%d  [%s] em %d s", who, done, need, Cfg().pathKey.c_str(), coins);
@@ -109,6 +118,15 @@ bool ModsTab() {
     char text[400];
     std::string offer;
     int done, need, coins;
+    if (InWorld()) {
+        ui::Heading("Missões das cidades");
+        QuestList();
+        ui::Heading("Masmorras");
+        int wins, best = DungeonRecord(&wins);
+        ui::Text(ui::kWhite, "Vencidas: %d, maior dificuldade: %s", wins, DungeonDifficulty(best));
+        snprintf(text, sizeof(text), "Ruínas, catacumbas, palácios, árvores e rochas gigantes: entre e aperte %s para um desafio no seu nível, com 1 de 3 prêmios.", c.missionKey.c_str());
+        ui::Note(text);
+    }
     ui::Heading("Contratos");
     if (ContractActive(&offer, &done, &need, &coins)) {
         ui::Text(ui::kWhite, "%s: %d de %d", offer.c_str(), done, need);
@@ -158,14 +176,14 @@ bool ModsTab() {
             ImGui::PopID();
             ImGui::SameLine();
             if (seconds) ui::Text(ui::kRed, "%s: volta em %d s", MercenaryJob(job), seconds);
-            else ui::Text(ui::kWhite, "%s: vida %.0f de %.0f", MercenaryJob(job), life, most);
+            else ui::Text(ui::kWhite, *MercenaryName(i) ? "%s (%s): vida %.0f de %.0f" : "%s%s: vida %.0f de %.0f", *MercenaryName(i) ? MercenaryName(i) : MercenaryJob(job), *MercenaryName(i) ? MercenaryJob(job) : "", life, most);
         }
         ui::Text(ui::kGrey, "Contratar por %d moedas:", MercenaryPrice());
         for (int job = 0; job < 4; ++job) {
             if (job) ImGui::SameLine();
             if (ui::Button(MercenaryJob(job))) HireMercenary(job);
         }
-        snprintf(text, sizeof(text), "Até 4 aliados, no seu nível. Quem cai volta em 60 segundos. A tecla %s abre o modo estratégia: câmera de cima e solta (WASD ou borda da tela), "
+        snprintf(text, sizeof(text), "Viajantes que você encontra sozinhos pelo mundo custam metade: fale com eles (R). Até 4 aliados, no seu nível. Quem cai volta em 60 segundos. A tecla %s abre o modo estratégia: câmera de cima e solta (WASD ou borda da tela), "
                  "seleção com o botão esquerdo e ordens com o direito. Vale também para os pets, espíritos e erguidos.", c.strategyKey.c_str());
         ui::Note(text);
     }

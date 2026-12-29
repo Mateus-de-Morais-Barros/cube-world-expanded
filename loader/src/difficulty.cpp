@@ -88,13 +88,13 @@ static void __fastcall CweApplyHit(void* world, void* /*edx*/, void* hit, void* 
         void* mine = find(world, &attacker);
         void* hurt = find(world, &target);
         toAlly = hurt && hurt != player && Field<int64_t>(hurt, 0x198) == Field<int64_t>(player, 0x08);
-        if (toAlly) scale = AllyDefense();
+        if (toAlly) scale = AllyDefense() / PetSkill(target);
         if (mine && mine != player && Field<int64_t>(mine, 0x198) == Field<int64_t>(player, 0x08)) {
             void* mob = find(world, &target);
             if (mob && Field<unsigned char>(mob, 0x60) == 1) {
                 float* part = ((MapAt_t)Addr(0x468AD0))((char*)mob + 0x13A4, (char*)player + 0x08);
                 if (*part <= 0) *part = 0.01f;
-                scale = AllyAttack();
+                scale = AllyAttack() * PetSkill(attacker);
                 toMob = true;
             }
         }

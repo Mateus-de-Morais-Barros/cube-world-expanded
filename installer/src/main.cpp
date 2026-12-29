@@ -19,7 +19,7 @@
 #include "util.h"
 #include "cwdb.h"
 
-#define CWE_VERSION L"0.3.0"
+#define CWE_VERSION L"0.4.0"
 #define DXVK_VERSION L"3.2.1"
 
 using util::Join;
@@ -212,6 +212,18 @@ static bool InstallDxvk(const std::wstring& dest) {
     return true;
 }
 
+// Lets the 32-bit game use 4 GB instead of 2 (IMAGE_FILE_LARGE_ADDRESS_AWARE), only in the copy.
+static bool AllowMoreMemory(const std::wstring& exe) {
+    std::vector<uint8_t> d;
+    if (!util::ReadFile(exe, d) || d.size() < 0x200) return false;
+    uint32_t pe;
+    memcpy(&pe, &d[0x3C], 4);
+    if (pe > d.size() - 0x100 || memcmp(&d[pe], "PE\0\0", 4) != 0) return false;
+    if (d[pe + 22] & 0x20) return true;  // already there
+    d[pe + 22] |= 0x20;
+    return util::WriteFile(exe, d);
+}
+
 int wmain(int argc, wchar_t** argv) {
     DWORD mode;
     g_console = GetConsoleMode(GetStdHandle(STD_OUTPUT_HANDLE), &mode) != 0;
@@ -323,6 +335,10 @@ int wmain(int argc, wchar_t** argv) {
     if (!util::CopyFileTo(loaderDll, Join(o.dest, L"dinput8.dll"), true)) {
         Fail(L"não consegui copiar dinput8.dll. O jogo está aberto? Feche e tente de novo.");
         return finish(1);
+    }
+    if (!o.inPlace) {
+        if (AllowMoreMemory(Join(o.dest, L"Cube.exe"))) Print(L"  Memória do jogo: até 4 GB (o original para em 2 GB).\n");
+        else Warn(L"não consegui liberar 4 GB de memória no Cube.exe da cópia. O jogo continua com 2 GB.");
     }
     // The picture of the start screen, unless the player already put one there.
     if (!util::FileExists(Join(cweDir, L"background.jpg"))) util::CopyFileTo(Join(o.package, L"files\\background.jpg"), Join(cweDir, L"background.jpg"), false);

@@ -69,6 +69,11 @@ void ConfigLoad() {
     c.dpiAware     = ReadBool(L"Display", L"DPIAware", d.dpiAware);
     c.windowTitle  = ReadStr(L"Display", L"WindowTitle", d.windowTitle);
     c.renderDistance = ReadInt(L"Display", L"RenderDistance", d.renderDistance);
+    if (c.renderDistance != 0) c.renderDistance = c.renderDistance < 10 ? 10 : c.renderDistance > 300 ? 300 : c.renderDistance;
+    c.fastWorld = ReadBool(L"Display", L"FastWorld", d.fastWorld);
+    c.fog = ReadBool(L"Display", L"Fog", d.fog);
+    c.fogDistance = ReadInt(L"Display", L"FogDistance", d.fogDistance);
+    c.fogDistance = c.fogDistance < 25 ? 25 : c.fogDistance > 300 ? 300 : c.fogDistance;
     c.gameMaxFps   = ReadInt(L"Display", L"GameMaxFPS", d.gameMaxFps);
 
     c.menuKey      = ReadKey(L"Overlay", L"MenuKey", d.menuKey);
@@ -98,6 +103,7 @@ void ConfigLoad() {
     c.lootAmount      = Clamp(ReadFloat(L"Gameplay", L"LootAmount", d.lootAmount), 0.0f, 10.0f);
     c.campfires       = ReadBool(L"Gameplay", L"Campfires", d.campfires);
     c.contractsKey    = ReadName(L"Gameplay", L"ContractsKey", d.contractsKey);
+    c.missionKey      = ReadName(L"Gameplay", L"MissionKey", d.missionKey);
     c.huntNight       = ReadBool(L"Gameplay", L"HuntNight", d.huntNight);
     c.huntNightChance = ReadInt(L"Gameplay", L"HuntNightChance", d.huntNightChance);
     c.bossMinutes     = ReadInt(L"Gameplay", L"BossMinutes", d.bossMinutes);
@@ -189,6 +195,9 @@ void ConfigSave() {
     WriteInt(L"Display", L"MSAA", c.msaa);
     WriteInt(L"Display", L"Anisotropy", c.anisotropy);
     WriteInt(L"Display", L"RenderDistance", c.renderDistance);
+    WriteInt(L"Display", L"Fog", c.fog);
+    WriteInt(L"Display", L"FogDistance", c.fogDistance);
+    WriteInt(L"Display", L"FastWorld", c.fastWorld ? 1 : 0);
     WriteInt(L"Display", L"GameMaxFPS", c.gameMaxFps);
     WriteStr(L"Overlay", L"MenuKey", KeyName(c.menuKey));
     WriteInt(L"Overlay", L"ShowFPS", c.showFps);

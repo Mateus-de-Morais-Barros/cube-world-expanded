@@ -12,7 +12,12 @@
 // writes it; 0x44BE40 reads it and ignores what is left), so slots and inventory are always
 // saved together: no pet is lost or duplicated when the game closes unexpectedly.
 //
-// Experience: 0x5A0BF0(world, kill) gives it to the player and the main pet; 0x447B00 levels up.
+// Level: an equipped pet has the level and the experience of its owner, so a new one is as good as
+// the old. They are written in the item too, which is what the game creates the pet from.
+//
+// Pet Master (player+0x1138): 0x5EE7A0 multiplies the life of the main pet (+0x178, 100 for every
+// creature) by 1 + 0.5 x 0x43C980(level). We keep it right for every pet, also when the skill changes
+// with the pet already there, and give the same to the hits they deal and take (difficulty.cpp).
 //
 // Mounting: every pet whose owner is mounted (action 0x6A) is placed under the player, at
 // 0x61F97B and 0x620F02, and its AI stops at 0x42CD68. Ours are left out of the three.
@@ -135,6 +140,33 @@ static void Create(void* world, void* player, Slot& s) {
     if (pet) Log("Pets: criado (especie %d, nivel %d)", Field<int>(pet, 0x64), Field<int>(pet, 0x190));
 }
 
+static float SkillBonus(void* player) {
+    typedef float(__cdecl * Skill_t)(int level);
+    return 1.0f + 0.5f * ((Skill_t)Addr(0x43C980))(Field<int>(player, 0x1138));
+}
+
+float PetSkill(int64_t id) {  // of a pet that comes from an item; 1 for any other creature
+    void* player = LocalPlayer();
+    if (!player || !id) return 1.0f;
+    bool mine = id == Field<int64_t>(player, 0x11C8);
+    for (auto& s : g_slots) if (s.id == id) mine = true;
+    return mine ? SkillBonus(player) : 1.0f;
+}
+
+static void FollowOwner(void* player, void* pet, unsigned char* item) {
+    int level = Field<int>(player, 0x190), xp = Field<int>(player, 0x194);
+    *(short*)(item + 0x10) = (short)level;
+    *(int*)(item + 4) = xp;
+    if (!pet) return;
+    auto maxHp = (MaxHp_t)Addr(0x444DB0);
+    float before = maxHp(pet);
+    Field<int>(pet, 0x190) = level;
+    Field<int>(pet, 0x194) = xp;
+    Field<float>(pet, 0x178) = 100.0f * SkillBonus(player);
+    float after = maxHp(pet);
+    if (before > 0 && after != before) Field<float>(pet, 0x16C) *= after / before;  // as hurt as it was
+}
+
 void PetsBeforeTick(void* world) {
     if (!g_ok) return;
     void* player = LocalPlayer();
@@ -144,12 +176,19 @@ void PetsBeforeTick(void* world) {
     }
     bool equipped = Field<unsigned char>(player, 0x1020) == 0x13;
     bool alive = Field<float>(player, 0x16C) > 0;
+    if (equipped) {
+        // The game starts the pet over when the item differs from its copy at +0x1D48.
+        unsigned char *item = &Field<unsigned char>(player, 0x1020), *copy = &Field<unsigned char>(player, 0x1D48);
+        FollowOwner(player, Find(world, Field<int64_t>(player, 0x11C8)), item);
+        if (copy[0] == 0x13) { memcpy(copy + 0x10, item + 0x10, 2); memcpy(copy + 4, item + 4, 4); }
+    }
     for (auto& s : g_slots) {
         if (!s.used) { if (s.id) Dismiss(world, s); continue; }
         int64_t& mainId = Field<int64_t>(player, 0x11C8);
         if (mainId == s.id) mainId = 0;
         bool mainHere = Find(world, mainId) != nullptr;
         void* pet = Find(world, s.id);
+        FollowOwner(player, pet, s.item);
         if (!pet) {
             s.id = 0;
             s.hidden = false;
@@ -164,13 +203,6 @@ void PetsBeforeTick(void* world) {
         if (hide != s.hidden) {
             Field<int64_t>(pet, 0x198) = hide ? 0 : Field<int64_t>(player, 0x08);
             s.hidden = hide;
-        }
-        // Created at the player's level when it was above it: follow the player's level up.
-        int full = *(short*)(s.item + 0x10), now = Field<int>(pet, 0x190), limit = Field<int>(player, 0x190);
-        if (now < full && now < limit) {
-            Field<int>(pet, 0x190) = full < limit ? full : limit;
-            Field<int>(pet, 0x194) = *(int*)(s.item + 4);
-            Field<float>(pet, 0x16C) = ((MaxHp_t)Addr(0x444DB0))(pet);
         }
         // Left behind (the player rides much faster): bring it next to the player.
         double dx = (double)(Field<int64_t>(pet, 0x10) - Field<int64_t>(player, 0x10)) / 65536.0;
@@ -257,7 +289,6 @@ static void __fastcall Hook_NewCharacter(void* gc, void* /*edx*/, int index, voi
 
 // ---------------------------------------------------------------- experience
 typedef void(__thiscall * Kill_t)(void* world, void* kill);
-typedef void(__thiscall * LevelUp_t)(void* creature, void* world);
 
 static void __fastcall Hook_Kill(void* world, void* /*edx*/, void* kill) {  // +0 killer, +8 victim, +0x14 experience
     void* player = LocalPlayer();
@@ -273,18 +304,6 @@ static void __fastcall Hook_Kill(void* world, void* /*edx*/, void* kill) {  // +
     if (!g_ok || !player || Field<unsigned char>(world, 0xB4) || xp <= 0) return;
     if (Field<int64_t>(kill, 0) != Field<int64_t>(player, 8) || !Find(world, Field<int64_t>(kill, 8))) return;
     ProficiencyKill(player, xp);
-    for (auto& s : g_slots) {
-        void* pet = s.used ? Find(world, s.id) : nullptr;
-        if (!pet || Field<float>(pet, 0x16C) <= 0) continue;
-        int before = Field<int>(pet, 0x190);
-        short& saved = *(short*)(s.item + 0x10);
-        if (before < saved) continue;  // held down to the player's level: nothing to learn yet
-        Field<int>(pet, 0x194) += xp;
-        ((LevelUp_t)Addr(0x447B00))(pet, world);
-        saved = (short)Field<int>(pet, 0x190);
-        *(int*)(s.item + 4) = Field<int>(pet, 0x194);
-        if (saved > before) OverlaySetStatus("Um dos seus pets subiu de nível!");
-    }
 }
 
 // ---------------------------------------------------------------- portraits

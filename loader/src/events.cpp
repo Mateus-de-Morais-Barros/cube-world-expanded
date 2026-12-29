@@ -32,6 +32,7 @@ static int Random(int n) {
     s ^= s << 13; s ^= s >> 17; s ^= s << 5;
     return (int)(s % (unsigned)n);
 }
+int EventsRandom(int n) { return Random(n); }
 static bool Monster(void* c) { return Field<unsigned char>(c, kHostility) == 1 && Field<float>(c, kLife) > 0; }
 
 // ---------------------------------------------------------------- rewards
@@ -52,6 +53,7 @@ static void RewardItem(int level, int rarity) {
     *(short*)(item + 0x10) = (short)level;
     GiveItem(item);
 }
+void EventsReward(int level, int rarity) { RewardItem(level, rarity); }
 static void Coins(int n) { Field<int>(Player(), kCoins) += n; }
 
 // ---------------------------------------------------------------- contracts
@@ -203,10 +205,15 @@ static void Boss(void* player) {
 void EventsBeforeTick(void* world) {  // world locked by its own update
     static DWORD last = 0;
     void* player = Player();
-    if (!player || Field<void*>(world, 0xB8) != player || Field<unsigned char>(world, 0xB4)) { g_worldPlayer = nullptr; return; }
+    if (!player || Field<void*>(world, 0xB8) != player || Field<unsigned char>(world, 0xB4)) {
+        if (g_worldPlayer) { DungeonReset(); QuestReset(); }
+        g_worldPlayer = nullptr;
+        return;
+    }
     if (g_worldPlayer != player || g_seed != Seed()) {
         g_worldPlayer = player;
         g_seed = Seed();
+        DungeonReset(); QuestReset();
         g_boss = 0; g_bossNext = 0; g_night = false; g_nightDay = -1;
         memset(g_offers, 0, sizeof(g_offers));
         LoadContract();
@@ -216,12 +223,16 @@ void EventsBeforeTick(void* world) {  // world locked by its own update
     last = now;
     Night(player);
     Boss(player);
+    DungeonTick(player);
+    QuestTick(player);
 }
 
 // The victim is still in the world. May raise the experience of the kill.
 void EventsKill(void* victim, void* kill) {
     int64_t id = Field<int64_t>(victim, kId);
     int level = Field<int>(victim, kLevel);
+    DungeonKill(victim, kill);
+    QuestKill(victim);
     if (id == g_boss) {
         // Worth at least half a level, however weak the monster was before.
         int& xp = Field<int>(kill, 0x14);

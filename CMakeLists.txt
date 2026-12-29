@@ -45,12 +45,17 @@ add_library(cwe_loader SHARED
     loader/src/worldmap.cpp
     loader/src/difficulty.cpp
     loader/src/glider.cpp
+    loader/src/view.cpp
+    loader/src/fastgen.cpp
+    loader/src/perf.cpp
     loader/src/cutaway.cpp
     loader/src/pets.cpp
     loader/src/proficiency.cpp
     loader/src/campfire.cpp
     loader/src/modsui.cpp
     loader/src/events.cpp
+    loader/src/dungeon.cpp
+    loader/src/quests.cpp
     loader/src/allies.cpp
     loader/src/abilities.cpp
     loader/src/strategy.cpp
@@ -72,6 +77,8 @@ target_include_directories(cwe_loader PRIVATE ${TP}/imgui ${TP}/stb)
 target_compile_definitions(cwe_loader PRIVATE IMGUI_DISABLE_OBSOLETE_FUNCTIONS ImDrawIdx=unsigned)
 target_link_libraries(cwe_loader PRIVATE user32 gdi32 shell32 imm32 dwmapi winmm)
 if(NOT MSVC)
+    # Floating point exactly as the game does it (Visual Studio already uses SSE2).
+    set_source_files_properties(loader/src/fastgen.cpp PROPERTIES COMPILE_OPTIONS "-msse2;-mfpmath=sse")
     target_link_options(cwe_loader PRIVATE ${STATIC_FLAGS} -Wl,--enable-stdcall-fixup)
 endif()
 

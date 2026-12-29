@@ -112,14 +112,14 @@ static void Regrid(void* zone, int removed) {  // removed: the last entry took i
     }
 }
 
-static void Put(void* zone, const Fire& c) {
+static void Put(void* zone, const Fire& c, const float* size = nullptr) {
     static unsigned char object[0x200];  // its own vector (+0x48) stays empty: nothing to free
     memset(object, 0, sizeof(object));
     ((NewObject_t)Addr(0x58EAA0))(object);
     Field<int>(object, 0x00) = c.type;
     memcpy(object + 8, c.pos, sizeof(c.pos));
     Field<int>(object, 0x20) = c.turn;
-    memcpy(object + 0x24, KindOf(c.type).size, 12);
+    memcpy(object + 0x24, size ? size : KindOf(c.type).size, 12);
     ((PushObject_t)Addr(0x5A0E00))((char*)zone + 0x0C, object);
     Regrid(zone, -1);
     Cell* cells = Field<Cell*>(zone, 0xAC);
@@ -128,6 +128,17 @@ static void Put(void* zone, const Fire& c) {
     int index = (int)((Field<char*>(zone, 0x10) - Field<char*>(zone, 0x0C)) / kEntry) - 1;
     Entry entry = { Field<char*>(zone, 0x0C) + index * kEntry, Field<int>(zone, 0x60), Field<int>(zone, 0x64), index };
     ((PushEntry_t)Addr(0x5F4B50))(&cells[y * 32 + x], &entry);
+}
+
+// For quests.cpp. World locked. False while the zone is not loaded.
+bool WorldObject(int type, const float* size, const int64_t* pos, int turn) {
+    Fire c = {};
+    c.type = type; c.turn = turn;
+    memcpy(c.pos, pos, sizeof(c.pos));
+    void* zone = ZoneOf(c);
+    if (!zone) return false;
+    if (!FindIn(zone, c)) Put(zone, c, size);
+    return true;
 }
 
 static void TakeOut(void* zone, const Fire& c) {

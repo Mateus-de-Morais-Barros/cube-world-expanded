@@ -14,6 +14,7 @@
 namespace cwe {
 
 void CutawayOnDevice(IDirect3DDevice9* dev);
+void ViewOnDevice(IDirect3DDevice9* dev);
 void BackgroundOnDevice(IDirect3DDevice9* dev);
 int RequestedClientWidth();
 int RequestedClientHeight();
@@ -89,11 +90,13 @@ static void LimitAndMeasure() {
         double now = Now();
         if (next == 0 || now - next > 0.25) next = now;  // resync after hitches/loading
         next += frame;
+        const double from = Now();
         while (true) {
             double remain = next - Now();
             if (remain <= 0) break;
             if (remain > 0.002) Sleep(1); else YieldProcessor();
         }
+        PerfSleep((Now() - from) * 1000.0);
     }
     LARGE_INTEGER t; QueryPerformanceCounter(&t);
     if (g_lastFrame.QuadPart) {
@@ -102,6 +105,7 @@ static void LimitAndMeasure() {
         s.frameMs = dt * 1000.0;
         s.history[s.historyPos] = (float)s.frameMs;
         s.historyPos = (s.historyPos + 1) % 120;
+        PerfFrame(s.frameMs, MiniMapVisible() && !BigMapVisible());
         g_fpsAccum += dt; g_fpsFrames++;
         if (g_fpsAccum >= 0.5) { s.fps = g_fpsFrames / g_fpsAccum; g_fpsAccum = 0; g_fpsFrames = 0; }
     }
@@ -121,7 +125,9 @@ static HRESULT STDMETHODCALLTYPE Hook_SetSamplerState(IDirect3DDevice9* dev, DWO
 
 static HRESULT STDMETHODCALLTYPE Hook_Present(IDirect3DDevice9* dev, const RECT* src, const RECT* dst, HWND wnd, const RGNDATA* dirty) {
     OverlayOnPresent(dev);
+    const double from = Now();
     HRESULT hr = o_Present(dev, src, dst, wnd, dirty);
+    PerfCard((Now() - from) * 1000.0);
     CutawayNewFrame();
     LimitAndMeasure();
     return hr;
@@ -167,6 +173,7 @@ static HRESULT STDMETHODCALLTYPE Hook_CreateDevice(IDirect3D9* d3d, UINT adapter
     if (!o_Reset)   o_Reset   = (Reset_t)HookVTable(dev, VT_DEV_RESET, (void*)Hook_Reset);
     if (!o_Present) o_Present = (Present_t)HookVTable(dev, VT_DEV_PRESENT, (void*)Hook_Present);
     CutawayOnDevice(dev);
+    ViewOnDevice(dev);
     BackgroundOnDevice(dev);
     if (!o_SetSamplerState) o_SetSamplerState = (SetSamplerState_t)HookVTable(dev, VT_DEV_SETSAMPLERSTATE, (void*)Hook_SetSamplerState);
 
