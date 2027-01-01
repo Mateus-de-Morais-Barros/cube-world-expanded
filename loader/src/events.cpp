@@ -90,6 +90,11 @@ void ContractsRefresh() {  // three offers, with monsters that live around here
         c.level = std::max(1, level + (c.species < 0 ? -2 : 0) + (i == 2 ? 1 : 0));
         if (c.species >= 0) c.level = 1;  // that kind, whatever its level
         c.coins = (c.species < 0 ? c.need : c.need * 2) * (8 + 3 * level);
+        if (species.empty()) {  // in a city there are none around: three sizes of the same job
+            c.need = 10 + 5 * i;
+            c.level = std::max(1, level - 3 + 2 * i);
+            c.coins = c.need * (8 + 3 * level) * (10 + 2 * i) / 10;
+        }
         g_offers[i] = c;
     }
     LeaveCriticalSection(&g_cs);
@@ -129,6 +134,16 @@ static void Strengthen(void* c, int levels, float health, float damage, float si
     Field<float>(c, kDamageTimes) *= damage;
     for (int i = 0; i < 3; ++i) Field<float>(c, kSize + i * 4) *= size;
     Field<float>(c, kLife) = MaxLife(c);
+}
+
+// Some species have ten times the life of others at the same level. A boss gets 4.5 to 10 times the
+// player's, 8% more for each level above: about a minute for a group. Far above, it keeps its own.
+void FitBossLife(void* c) {
+    const int above = Field<int>(c, kLevel) - Field<int>(Player(), kLevel);
+    const float mine = MaxLife(Player()) * (1 + 0.08f * (float)std::max(0, above)), now = MaxLife(c);
+    if (above > 10 || mine <= 0 || now <= 0) return;
+    if (now > mine * 10) Field<float>(c, kHealthTimes) *= mine * 10 / now;
+    else if (now < mine * 4.5f) Field<float>(c, kHealthTimes) *= mine * 4.5f / now;
 }
 
 static void Night(void* player) {
@@ -176,7 +191,9 @@ static void MakeBoss(void* player) {
     if (goal < mine + 2) goal = mine + 2;
     if (goal > most) goal = most;  // a region of much stronger monsters: it comes down to the limit
     int raise = goal - level;
-    Strengthen(best, raise, 6.0f, 1.35f, 2.0f);
+    Strengthen(best, raise, 3.6f, 1.35f, 2.0f);
+    FitBossLife(best);
+    Field<float>(best, kLife) = MaxLife(best);
     g_boss = Field<int64_t>(best, kId);
     g_bossSpecies = Field<int>(best, kSpecies);
     g_bossLevel = Field<int>(best, kLevel);
@@ -227,6 +244,23 @@ void EventsBeforeTick(void* world) {  // world locked by its own update
     QuestTick(player);
 }
 
+int64_t WanderingBossId() { return g_boss; }
+static int64_t g_lastBoss = 0;
+static DWORD g_lastBossAt = 0;
+void BossKilled(int64_t id) { g_lastBoss = id; g_lastBossAt = GetTickCount(); }
+bool BossCreature(int64_t id) { return id && (id == g_boss || id == DungeonBossId() || (id == g_lastBoss && GetTickCount() - g_lastBossAt < 5000)); }
+
+// Experience of a boss: a part of a level, 25% more for each level it has above the player and 10%
+// less for each one below. More than one level is added up with what each of them asks for.
+int BossExperience(int level, int percent) {
+    int mine = Field<int>(Player(), kLevel), above = level - mine;
+    float levels = percent * 0.01f * (above > 0 ? 1 + 0.25f * (float)above : std::max(0.2f, 1 + 0.1f * (float)above)), sum = 0;
+    if (levels > 6) levels = 6;
+    for (int at = mine; levels > 0; ++at, levels -= 1)  // as 0x444D60 does it
+        sum += (float)(int)((1 - 1 / (1 + 0.05f * (float)(at - 1))) * 1000 + 50) * std::min(1.0f, levels);
+    return (int)sum;
+}
+
 // The victim is still in the world. May raise the experience of the kill.
 void EventsKill(void* victim, void* kill) {
     int64_t id = Field<int64_t>(victim, kId);
@@ -234,12 +268,8 @@ void EventsKill(void* victim, void* kill) {
     DungeonKill(victim, kill);
     QuestKill(victim);
     if (id == g_boss) {
-        // Worth at least half a level, however weak the monster was before.
         int& xp = Field<int>(kill, 0x14);
-        xp *= 10;
-        typedef int(__thiscall * NextXp_t)(void* creature);
-        int half = ((NextXp_t)Addr(0x444D60))(Player()) / 2;
-        if (xp < half) xp = half;
+        xp = std::max(xp, BossExperience(level, 50 + Random(51)));
         Log("Eventos: chefe derrotado, +%d de experiencia", xp);
         int coins = 100 + 40 * g_bossLevel;
         Coins(coins);
@@ -247,6 +277,7 @@ void EventsKill(void* victim, void* kill) {
         char text[160];
         snprintf(text, sizeof(text), "Chefe derrotado! +%d XP, +%d moedas e um item raro no inventário", xp, coins);
         OverlaySetStatus(text);
+        BossKilled(id);
         g_boss = 0;
         g_bossNext = GetTickCount() + (DWORD)Cfg().bossMinutes * 60000;
     } else if (g_night && std::find(g_hunted.begin(), g_hunted.end(), id) != g_hunted.end()) {
@@ -265,6 +296,10 @@ void EventsKill(void* victim, void* kill) {
             snprintf(text, sizeof(text), "Contrato cumprido! +%d moedas e um item no inventário", g_active.coins);
             OverlaySetStatus(text);
             g_active = Contract();
+        } else if (!Cfg().missionTracker) {
+            char text[160];
+            snprintf(text, sizeof(text), "%s (%d/%d)", ContractText(g_active.species, g_active.need, g_active.level).c_str(), g_active.done, g_active.need);
+            OverlaySetStatus(text);
         }
         SaveContract();
     }

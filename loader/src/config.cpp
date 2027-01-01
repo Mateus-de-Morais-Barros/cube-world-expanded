@@ -5,6 +5,9 @@
 
 namespace cwe {
 
+static const wchar_t* const kSoundKeys[7] = { L"Combat", L"Groans", L"Magic", L"Voices", L"Steps", L"World", L"Items" };
+static int Percent(int v) { return v < 0 ? 0 : v > 100 ? 100 : v; }
+
 static Config g_cfg;
 Config& Cfg() { return g_cfg; }
 
@@ -73,6 +76,12 @@ void ConfigLoad() {
     c.fastWorld = ReadBool(L"Display", L"FastWorld", d.fastWorld);
     c.fog = ReadBool(L"Display", L"Fog", d.fog);
     c.fogDistance = ReadInt(L"Display", L"FogDistance", d.fogDistance);
+    c.shadows = ReadInt(L"Display", L"Shadows", d.shadows);
+    c.shadows = c.shadows < 0 ? 0 : c.shadows > 4 ? 4 : c.shadows;
+    c.soundMaster = Percent(ReadInt(L"Sound", L"Master", d.soundMaster));
+    for (int i = 0; i < 7; ++i) c.soundKinds[i] = Percent(ReadInt(L"Sound", kSoundKeys[i], d.soundKinds[i]));
+    c.soundKinds[kSoundGroans] = Percent(ReadInt(L"Sound", L"Groans", c.soundKinds[kSoundCombat]));  // new in 0.7.1: starts equal to the blows
+    c.softLight = ReadBool(L"Display", L"SoftLight", d.softLight);
     c.fogDistance = c.fogDistance < 25 ? 25 : c.fogDistance > 300 ? 300 : c.fogDistance;
     c.gameMaxFps   = ReadInt(L"Display", L"GameMaxFPS", d.gameMaxFps);
 
@@ -104,8 +113,11 @@ void ConfigLoad() {
     c.campfires       = ReadBool(L"Gameplay", L"Campfires", d.campfires);
     c.contractsKey    = ReadName(L"Gameplay", L"ContractsKey", d.contractsKey);
     c.missionKey      = ReadName(L"Gameplay", L"MissionKey", d.missionKey);
+    c.teamKey         = ReadName(L"Gameplay", L"TeamKey", d.teamKey);
+    c.missionTracker  = ReadBool(L"Gameplay", L"MissionTracker", d.missionTracker);
     c.huntNight       = ReadBool(L"Gameplay", L"HuntNight", d.huntNight);
     c.huntNightChance = ReadInt(L"Gameplay", L"HuntNightChance", d.huntNightChance);
+    c.bossAttacks     = ReadBool(L"Gameplay", L"BossAttacks", d.bossAttacks);
     c.bossMinutes     = ReadInt(L"Gameplay", L"BossMinutes", d.bossMinutes);
     c.path            = ReadInt(L"Gameplay", L"Path", d.path);
     c.pathKey         = ReadName(L"Gameplay", L"PathKey", d.pathKey);
@@ -197,6 +209,10 @@ void ConfigSave() {
     WriteInt(L"Display", L"RenderDistance", c.renderDistance);
     WriteInt(L"Display", L"Fog", c.fog);
     WriteInt(L"Display", L"FogDistance", c.fogDistance);
+    WriteInt(L"Display", L"Shadows", c.shadows);
+    WriteInt(L"Display", L"SoftLight", c.softLight);
+    WriteInt(L"Sound", L"Master", c.soundMaster);
+    for (int i = 0; i < 7; ++i) WriteInt(L"Sound", kSoundKeys[i], c.soundKinds[i]);
     WriteInt(L"Display", L"FastWorld", c.fastWorld ? 1 : 0);
     WriteInt(L"Display", L"GameMaxFPS", c.gameMaxFps);
     WriteStr(L"Overlay", L"MenuKey", KeyName(c.menuKey));
@@ -219,9 +235,11 @@ void ConfigSave() {
     WriteFloat(L"Gameplay", L"MonsterDamage", c.mobDamage);
     WriteFloat(L"Gameplay", L"LootAmount", c.lootAmount);
     WriteInt(L"Gameplay", L"Campfires", c.campfires);
+    WriteInt(L"Gameplay", L"MissionTracker", c.missionTracker);
     WriteInt(L"Gameplay", L"HuntNight", c.huntNight);
     WriteInt(L"Gameplay", L"HuntNightChance", c.huntNightChance);
     WriteInt(L"Gameplay", L"BossMinutes", c.bossMinutes);
+    WriteInt(L"Gameplay", L"BossAttacks", c.bossAttacks);
     WriteInt(L"Gameplay", L"Path", c.path);
     WriteInt(L"Gameplay", L"LanternRange", c.lanternRange);
     WriteInt(L"Gameplay", L"FreeClasses", c.freeClasses);

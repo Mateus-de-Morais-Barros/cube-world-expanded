@@ -26,6 +26,10 @@
 
 namespace cwe {
 
+void ShadowsOnPixelShader(IDirect3DDevice9* dev, const std::vector<DWORD>& code, IDirect3DPixelShader9* made,
+                          HRESULT(STDMETHODCALLTYPE* create)(IDirect3DDevice9*, const DWORD*, IDirect3DPixelShader9**));
+void ShadowsOnTerrain(const float* view, const float* proj);
+
 static const ULONG_PTR kImageBase = 0x400000;
 static ULONG_PTR g_delta = 0;
 static ULONG_PTR Addr(ULONG_PTR va) { return va + g_delta; }
@@ -111,6 +115,7 @@ static HRESULT STDMETHODCALLTYPE Hook_CreatePixelShader(IDirect3DDevice9* dev, c
         HRESULT hr = cut.empty() ? E_FAIL : o_CreatePixelShader(dev, cut.data(), out);
         g_shaderOk = SUCCEEDED(hr);
         Log("Recorte: shader %s", g_shaderOk ? "ok" : "recusado pela placa, usando o original");
+        ShadowsOnPixelShader(dev, g_shaderOk ? cut : std::vector<DWORD>(code, code + Length(code)), g_shaderOk ? *out : nullptr, o_CreatePixelShader);
         if (g_shaderOk) { g_dev = dev; g_on = true; return hr; }
     }
     return o_CreatePixelShader(dev, code, out);
@@ -203,6 +208,7 @@ bool CameraFocal(float* xy) { xy[0] = g_focal[0]; xy[1] = g_focal[1]; return g_f
 
 static void __fastcall Hook_TerrainPiece(void* self, void*, const float* world, const float* view, const float* proj) {
     g_focal[0] = proj[0]; g_focal[1] = proj[5];
+    ShadowsOnTerrain(view, proj);
     if (g_shaderOk && g_dev && !g_on) On(view, proj);
     ((SetMatrices_t)Addr(0x4482A0))(self, world, view, proj);
 }

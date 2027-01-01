@@ -84,6 +84,26 @@ void* HookIAT(HMODULE module, const char* dll, const char* func, void* replaceme
     return nullptr;
 }
 
+// Replaces the start of a function (whole instructions, position independent). Returns a way to
+// call the original one.
+void* DetourCode(ULONG_PTR address, const unsigned char* expected, int size, void* hook) {
+    auto code = (unsigned char*)address;
+    if (memcmp(code, expected, (size_t)size) != 0) return nullptr;
+    auto t = (unsigned char*)VirtualAlloc(nullptr, 64, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE);
+    DWORD old;
+    if (!t || !VirtualProtect(code, (SIZE_T)size, PAGE_EXECUTE_READWRITE, &old)) return nullptr;
+    memcpy(t, code, (size_t)size);
+    t[size] = 0xE9;
+    int back = (int)((ULONG_PTR)(code + size) - (ULONG_PTR)(t + size + 5)), to = (int)((ULONG_PTR)hook - (ULONG_PTR)(code + 5));
+    memcpy(t + size + 1, &back, 4);
+    code[0] = 0xE9;
+    memcpy(code + 1, &to, 4);
+    for (int i = 5; i < size; ++i) code[i] = 0x90;
+    VirtualProtect(code, (SIZE_T)size, old, &old);
+    FlushInstructionCache(GetCurrentProcess(), code, (SIZE_T)size);
+    return t;
+}
+
 void* HookVTable(void* comObject, int index, void* replacement) {
     void** vtbl = *(void***)comObject;
     if (vtbl[index] == replacement) return nullptr;  // already hooked
@@ -132,6 +152,7 @@ static void Init(HMODULE self) {
     InstallWindowHooks();
     InstallD3D9Hooks();
     InstallUiHooks();
+    InstallRaces();
     InstallGameplayHooks();
     InstallMovementHooks();
     InstallMapHooks();

@@ -74,6 +74,7 @@ static void __fastcall CweApplyHit(void* world, void* /*edx*/, void* hit, void* 
     void* player = Field<void*>(world, 0xB8);
     float amount = Field<float>(hit, 0x10);
     int64_t attacker = Field<int64_t>(hit, 0x00), target = Field<int64_t>(hit, 0x08);
+    if (amount > 0 && attacker != target && BossDizzy(target)) Field<float>(hit, 0x10) = amount *= 2;
     if (player && attacker && attacker != target && Field<int64_t>(player, 0x08) == target) PetsDefend(world, player, &attacker);
     if (player && amount > 0 && attacker && attacker != target && Field<int64_t>(player, 0x08) == attacker) {
         // Dealt by the player: the hit keeps the new amount, so the number on the screen matches.
@@ -109,14 +110,46 @@ static void __fastcall CweApplyHit(void* world, void* /*edx*/, void* hit, void* 
     Field<float>(hit, 0x10) = amount;
 }
 
+// Drops of a monster (0x59B180): 1 in 4 leaves one of the items it wears, and only a few kinds
+// leave leftovers (type 14), which the identifier of a city turns into an item.
+typedef void(__thiscall * DropItem_t)(void* world, const void* item, const void* pos, float angle, float scale, DWORD zones);
+static unsigned LootDice(unsigned n) {
+    static unsigned s = GetTickCount() | 1;
+    s ^= s << 13; s ^= s >> 17; s ^= s << 5;
+    return s % n;
+}
+static void DropLeftovers(void* world, void* creature, int rarity, DWORD zones) {
+    unsigned char item[0x118] = {};
+    item[0] = 14;
+    item[0x0C] = (unsigned char)rarity;
+    Field<int>(item, 4) = (int)LootDice(32768);
+    Field<short>(item, 0x10) = (short)Field<int>(creature, 0x190);
+    ((DropItem_t)Addr(0x59AEB0))(world, item, (char*)creature + 0x10, (float)LootDice(360), 0.75f, zones);
+}
+
 static void __fastcall CweDropLoot(void* world, void* /*edx*/, void* creature, DWORD value) {
+    void* player = Field<void*>(world, 0xB8);
+    // The player's own creatures leave nothing: they come back, and so would the items.
+    if (player && Field<int64_t>(creature, 0x198) == Field<int64_t>(player, 0x08)) return;
     float amount = Cfg().lootAmount;
     int times = (int)amount;
     static unsigned s = 2463534242u;
     s ^= s << 13; s ^= s >> 17; s ^= s << 5;
     if ((float)(s % 1000) < (amount - (float)times) * 1000.0f) ++times;
     if (Field<unsigned char>(creature, 0x60) != 1) times = 1;  // only monsters
-    for (int i = 0; i < times; ++i) ((Drop_t)Addr(0x59B180))(world, creature, value);
+    if (Field<unsigned char>(creature, 0x60) != 1) { ((Drop_t)Addr(0x59B180))(world, creature, value); return; }
+    const bool boss = BossCreature(Field<int64_t>(creature, 0x08));
+    static const unsigned worn[] = { 0x418, 0x530, 0x648, 0x760, 0x878, 0x990, 0xAA8 };
+    for (int i = 0; i < times; ++i) {
+        // What it wears: 1 in 10 instead of 1 in 4. Bosses and the named ones (flag 0x200) as before.
+        unsigned char types[7];
+        const bool keep = boss || (Field<unsigned short>(creature, 0x7E) & 0x200) || LootDice(10) < 4;
+        for (int k = 0; k < 7; ++k) { unsigned char& type = Field<unsigned char>(creature, worn[k]); types[k] = type; if (!keep) type = 0; }
+        ((Drop_t)Addr(0x59B180))(world, creature, value);
+        for (int k = 0; k < 7; ++k) Field<unsigned char>(creature, worn[k]) = types[k];
+        if (!boss && LootDice(100) < 4) { unsigned r = LootDice(100); DropLeftovers(world, creature, r < 72 ? 1 : r < 95 ? 2 : 3, value); }
+    }
+    if (boss) DropLeftovers(world, creature, LootDice(3) ? 2 : 3, value);
 }
 
 // Riding spends energy (creature+0x1198, 0..1) and the game only refills it when the pet

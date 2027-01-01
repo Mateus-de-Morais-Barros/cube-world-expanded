@@ -15,6 +15,7 @@ namespace cwe {
 
 void CutawayOnDevice(IDirect3DDevice9* dev);
 void ViewOnDevice(IDirect3DDevice9* dev);
+void ShadowsOnDevice(IDirect3DDevice9* dev);
 void BackgroundOnDevice(IDirect3DDevice9* dev);
 int RequestedClientWidth();
 int RequestedClientHeight();
@@ -129,6 +130,7 @@ static HRESULT STDMETHODCALLTYPE Hook_Present(IDirect3DDevice9* dev, const RECT*
     HRESULT hr = o_Present(dev, src, dst, wnd, dirty);
     PerfCard((Now() - from) * 1000.0);
     CutawayNewFrame();
+    ShadowsNewFrame();
     LimitAndMeasure();
     return hr;
 }
@@ -138,6 +140,7 @@ static HRESULT STDMETHODCALLTYPE Hook_Reset(IDirect3DDevice9* dev, D3DPRESENT_PA
     ApplyOverrides(pp, D3DDEVTYPE_HAL);
     LogParams("Reset (CWE)", pp);
     OverlayOnReset(true);
+    ShadowsOnReset();
     HRESULT hr = o_Reset(dev, pp);
     if (SUCCEEDED(hr)) {
         SetBackBufferSize(pp->BackBufferWidth, pp->BackBufferHeight);
@@ -174,6 +177,7 @@ static HRESULT STDMETHODCALLTYPE Hook_CreateDevice(IDirect3D9* d3d, UINT adapter
     if (!o_Present) o_Present = (Present_t)HookVTable(dev, VT_DEV_PRESENT, (void*)Hook_Present);
     CutawayOnDevice(dev);
     ViewOnDevice(dev);
+    ShadowsOnDevice(dev);
     BackgroundOnDevice(dev);
     if (!o_SetSamplerState) o_SetSamplerState = (SetSamplerState_t)HookVTable(dev, VT_DEV_SETSAMPLERSTATE, (void*)Hook_SetSamplerState);
 

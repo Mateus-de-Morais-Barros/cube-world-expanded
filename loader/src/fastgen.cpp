@@ -20,26 +20,6 @@ typedef unsigned char Byte;
 struct Column { int unused[4]; int base; int unused2; Byte* blocks; int count; };  // 32 bytes; a block has 4
 static_assert(sizeof(Column) == 32, "column of the world");
 
-// Replaces the start of a function (whole instructions, position independent). Returns a way to
-// call the original one.
-static void* Detour(ULONG_PTR va, const Byte* expected, int size, void* hook) {
-    auto code = (Byte*)Addr(va);
-    if (memcmp(code, expected, (size_t)size) != 0) return nullptr;
-    auto t = (Byte*)VirtualAlloc(nullptr, 64, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE);
-    DWORD old;
-    if (!t || !VirtualProtect(code, (SIZE_T)size, PAGE_EXECUTE_READWRITE, &old)) return nullptr;
-    memcpy(t, code, (size_t)size);
-    t[size] = 0xE9;
-    int back = (int)((ULONG_PTR)(code + size) - (ULONG_PTR)(t + size + 5)), to = (int)((ULONG_PTR)hook - (ULONG_PTR)(code + 5));
-    memcpy(t + size + 1, &back, 4);
-    code[0] = 0xE9;
-    memcpy(code + 1, &to, 4);
-    for (int i = 5; i < size; ++i) code[i] = 0x90;
-    VirtualProtect(code, (SIZE_T)size, old, &old);
-    FlushInstructionCache(GetCurrentProcess(), code, (SIZE_T)size);
-    return t;
-}
-
 // ---------------------------------------------------------------- noise
 typedef float(__cdecl * Noise_t)(double x, double y);
 static Noise_t o_Noise = nullptr;
@@ -227,10 +207,10 @@ void InstallFastGen() {
     g_tls = TlsAlloc();
     HMODULE crt = GetModuleHandleW(L"msvcr110.dll");
     g_realloc = crt ? (Realloc_t)(void*)GetProcAddress(crt, "realloc") : nullptr;
-    if (g_tls != TLS_OUT_OF_INDEXES) o_Noise = (Noise_t)Detour(0x4C0EF0, noise, sizeof(noise), (void*)FastNoise);
-    if (o_Noise) o_Cell = (Cell_t)Detour(0x5CADE0, cell, sizeof(cell), (void*)FastCell);
-    if (g_realloc) o_Resize = (Resize_t)Detour(0x450C50, resize, sizeof(resize), (void*)FastResize);
-    o_Light = (Light_t)Detour(0x59A0E0, light, sizeof(light), (void*)FastLight);
+    if (g_tls != TLS_OUT_OF_INDEXES) o_Noise = (Noise_t)DetourCode(Addr(0x4C0EF0), noise, sizeof(noise), (void*)FastNoise);
+    if (o_Noise) o_Cell = (Cell_t)DetourCode(Addr(0x5CADE0), cell, sizeof(cell), (void*)FastCell);
+    if (g_realloc) o_Resize = (Resize_t)DetourCode(Addr(0x450C50), resize, sizeof(resize), (void*)FastResize);
+    o_Light = (Light_t)DetourCode(Addr(0x59A0E0), light, sizeof(light), (void*)FastLight);
     auto st = [](bool ok) { return ok ? "ok" : "FALHOU"; };
     Log("Mundo mais rapido: ruido=%s regiao=%s colunas=%s luz=%s", st(o_Noise != nullptr), st(o_Cell != nullptr), st(o_Resize != nullptr), st(o_Light != nullptr));
 }

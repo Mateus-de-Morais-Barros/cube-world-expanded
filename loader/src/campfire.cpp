@@ -23,13 +23,14 @@ static const Material kMaterials[] = { { "Wood Log", 1, 2 }, { "Plant Fiber", 5,
 struct Kind { int type; const char *name, *text; float size[3]; int cost[3]; bool station; };  // sizes: the ones of the cities
 static const Kind kKinds[] = {
     { 0x41, "Fogueira", "Para cozinhar. Aparece no mapa e dá para viajar até ela.", { 2.4f, 2.4f, 0.5f }, { 5, 2, 0 }, true },
-    { 0x13, "Cama", "Dormir recupera a vida e faz o tempo passar mais rápido. Dá para viajar até ela pelo mapa.", { 2, 3, 1 }, { 8, 10, 0 }, false },
+    { 0x13, "Cama", "Dormir recupera a vida e deixa esperar até a hora que você quiser. Dá para viajar até ela pelo mapa.", { 2, 3, 1 }, { 8, 10, 0 }, false },
     { 0x4C, "Bancada", "Fabrica itens de madeira e outros.", { 1.8f, 1.8f, 1.2f }, { 10, 0, 2 }, true },
     { 0x47, "Fornalha", "Derrete minérios.", { 3, 3, 6 }, { 5, 0, 12 }, true },
     { 0x48, "Bigorna", "Forja armas e armaduras de metal.", { 1, 1, 1 }, { 0, 0, 15 }, true },
     { 0x4B, "Serra", "Transforma toras em cubos de madeira.", { 1.5f, 1.5f, 1 }, { 8, 0, 6 }, true },
     { 0x49, "Roca", "Transforma fibras em fios.", { 1.5f, 1.5f, 1 }, { 8, 6, 0 }, true },
     { 0x4A, "Tear", "Tece armaduras de tecido.", { 1.5f, 1.5f, 3 }, { 10, 8, 0 }, true },
+    { kMirrorObject, "Espelho", "Muda a raça, o rosto e o cabelo do personagem.", { 1.6f, 0.4f, 3 }, { 8, 0, 6 }, false },
     { 0x4D, "Bancada de armas", "Personaliza armas com cubos.", { 1.8f, 1.8f, 1.2f }, { 12, 0, 8 }, false },
 };
 static const int kKindCount = sizeof(kKinds) / sizeof(kKinds[0]);

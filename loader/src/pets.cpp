@@ -385,7 +385,7 @@ static void Sound() {  // equipping something
     ((UiSound_t)Addr(0x484320))(GameControllerPtr(), 0x58);
 }
 
-static void RefreshInventory() {  // what the game calls after taking an item out of the inventory
+void RefreshInventory() {  // what the game calls after taking an item out of the inventory
     void* widget = Field<void*>(GameControllerPtr(), 0x800954);
     if (!widget) return;
     ((World_t)Addr(0x4C6350))(widget);
@@ -476,6 +476,20 @@ void PetSlotReturn(int slot) {
         ((AddItem_t)Addr(0x46EBE0))(&Field<char>(player, 0x11DC), g_slots[slot].item, -1);
         g_slots[slot].used = false;
         Dismiss(lock.world, g_slots[slot]);
+    }
+    RefreshInventory();
+    Sound();
+}
+
+void PetMainReturn() {
+    void* player = LocalPlayer();
+    unsigned char* item = player ? &Field<unsigned char>(player, 0x1020) : nullptr;
+    if (!item || !item[0]) return;
+    typedef void(__thiscall * AddItem_t)(void* inventory, const void* item, int page);
+    {
+        WorldLock lock;
+        ((AddItem_t)Addr(0x46EBE0))(&Field<char>(player, 0x11DC), item, -1);
+        memset(item, 0, 0x118);  // the game takes its creature away on the next update
     }
     RefreshInventory();
     Sound();

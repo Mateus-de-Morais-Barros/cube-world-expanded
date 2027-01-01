@@ -48,7 +48,14 @@ add_library(cwe_loader SHARED
     loader/src/view.cpp
     loader/src/fastgen.cpp
     loader/src/perf.cpp
+    loader/src/races.cpp
     loader/src/cutaway.cpp
+    loader/src/shadows.cpp
+    loader/src/sound.cpp
+    loader/src/bag.cpp
+    loader/src/mirror.cpp
+    loader/src/team.cpp
+    loader/src/bossfight.cpp
     loader/src/pets.cpp
     loader/src/proficiency.cpp
     loader/src/campfire.cpp

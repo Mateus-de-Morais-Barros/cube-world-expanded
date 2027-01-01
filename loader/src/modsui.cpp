@@ -36,11 +36,82 @@ static int KeyEvent(const std::string& name, bool hold = false) {
     return tap ? 1 : 0;
 }
 
+// ---------------------------------------------------------------- R on things of ours
+// The game's own target comes first: somebody to talk to (gc+0x800A70), or an object it knows how
+// to use (gc+0x800A84: zone x, zone y, index in the zone).
+static int g_interact = 0;  // 1 board of a city, 2 mirror: asked by the key, opened by ModsUpdate
+
+static bool GameTarget() {
+    void* gc = Gc();
+    void* who = Find(Field<int64_t>(gc, 0x800A70));
+    if (who && Field<unsigned char>(who, kHostility) == 3) {
+        int job = Field<unsigned char>(who, kClass);
+        if ((job >= 1 && job <= 4) || job >= 0x80) return true;
+    }
+    const int* at = &Field<int>(gc, 0x800A84);
+    if (at[0] < 0 || at[2] < 0) return false;
+    typedef void*(__thiscall * ZoneAt_t)(void* world, int x, int y);
+    void* zone = ((ZoneAt_t)Addr(0x434D10))(World(), at[0], at[1]);
+    if (!zone || at[2] >= (int)((Field<char*>(zone, 0x10) - Field<char*>(zone, 0x0C)) / 0x188)) return false;
+    int type = *(int*)(Field<char*>(zone, 0x0C) + at[2] * 0x188);
+    return type == 0x01 || type == 0x0A || type == 0x13 || type == 0x41 || type == 0x45 || (type >= 0x47 && type <= 0x4D);
+}
+static int NearThing() {
+    if (!InWorld() || InventoryOpen() || ShopOpen() || MenuOpen() || StrategyOn() || BuildPlacing()) return 0;
+    int what = QuestAtBoard() ? 1 : MirrorNear() ? 2 : 0;
+    if (!what) return 0;
+    Lock lock;
+    return GameTarget() ? 0 : what;
+}
+// The game writes "[R] Examine" over any object it has no use for (0x496EF7, edx = object): ours
+// say what they do instead.
+static bool g_aimed = false;  // our text is already there this frame
+static const wchar_t* g_examine = nullptr;
+static const wchar_t* __cdecl ExamineText(const int* object) {
+    if (*object == kMirrorObject && MirrorNear()) { g_aimed = true; return L"[R] Mudar a apar\u00EAncia"; }
+    if (*object == kBoardObject && QuestAtBoard()) { g_aimed = true; return L"[R] Banca de miss\u00F5es"; }
+    return g_examine;
+}
+void InstallPrompts() {  // push text -> call to a piece of code that leaves the right one pushed
+    auto code = (unsigned char*)Addr(0x496EF7);
+    DWORD old;
+    auto t = code[0] == 0x68 ? (unsigned char*)VirtualAlloc(nullptr, 64, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE) : nullptr;
+    if (t && VirtualProtect(code, 5, PAGE_EXECUTE_READWRITE, &old)) {
+        memcpy(&g_examine, code + 1, 4);
+        void* fn = (void*)ExamineText;
+        int n = 0;
+        t[n++] = 0x52; t[n++] = 0xB8; memcpy(t + n, &fn, 4); n += 4;            // push edx; mov eax, ExamineText
+        t[n++] = 0xFF; t[n++] = 0xD0; t[n++] = 0x83; t[n++] = 0xC4; t[n++] = 4;  // call eax; add esp, 4
+        t[n++] = 0x87; t[n++] = 0x04; t[n++] = 0x24;                            // xchg [esp], eax: the text stays, eax = return address
+        t[n++] = 0xFF; t[n++] = 0xE0;                                           // jmp eax
+        int rel = (int)((ULONG_PTR)t - ((ULONG_PTR)code + 5));
+        code[0] = 0xE8;
+        memcpy(code + 1, &rel, 4);
+        VirtualProtect(code, 5, old, &old);
+        FlushInstructionCache(GetCurrentProcess(), code, 5);
+    }
+    Log("Avisos na mira: %s", g_examine ? "ok" : "FALHOU");
+}
+
+void InteractKey(unsigned char* keys) {
+    const int R = 0x13;
+    static bool was = false, ours = false;
+    bool now = (keys[R] & 0x80) != 0;
+    if (now && !was && !TypingInGame()) { g_interact = NearThing(); ours = g_interact != 0; }
+    if (!now) ours = false;
+    was = now;
+    if (ours) keys[R] = 0;
+}
+
 void ModsUpdate(bool focused) {  // once per frame, outside the world update
     ViewUpdate();
+    CreationFrame();
+    DungeonFrame();
     CampfireUpdate();
+    MirrorUpdate();
     BuildUpdate(focused);
     TrainerUpdate();
+    BedUpdate();
     StrategyUpdate(focused);
     bool accept = focused && !MenuOpen() && !TypingInGame() && InWorld();
     if (KeyEvent(Cfg().contractsKey)) {
@@ -48,8 +119,17 @@ void ModsUpdate(bool focused) {  // once per frame, outside the world update
         else if (focused && MenuOpen() && !ImGui::GetIO().WantTextInput) CloseMenu();
     }
     if (KeyEvent(Cfg().missionKey)) {
-        if (accept) { if (!QuestKey() && !DungeonKey()) OverlaySetStatus("Aqui não há masmorra nem banca de missões"); }
+        if (accept) { if (!DungeonKey()) OpenJournal(); }
         else if (focused && MenuOpen() && !ImGui::GetIO().WantTextInput) CloseMenu();
+    }
+    if (KeyEvent(Cfg().teamKey)) {
+        if (accept) OpenTeam();
+        else if (focused && MenuOpen() && !ImGui::GetIO().WantTextInput) CloseMenu();
+    }
+    if (g_interact) {
+        int what = g_interact;
+        g_interact = 0;
+        if (accept) { if (what == 1) OpenBoard(); else OpenLook(); }
     }
     if (KeyEvent(Cfg().strategyKey) && accept) StrategyToggle();
     if (KeyEvent(Cfg().pathKey) && accept) PathPower();
@@ -60,7 +140,7 @@ bool ModsVisible() {
     std::string name;
     int a, b, c;
     double x, y;
-    return CampfirePrompt(text, sizeof(text)) || (MiniMapVisible() && (DungeonVisible() || QuestCount() || QuestBoard(&x, &y) || Cfg().path || StrategyOn() || ContractActive(&name, &a, &b, &c) || HuntNight(&a, &b) || WanderingBoss(&name, &a, &x, &y)));
+    return CampfirePrompt(text, sizeof(text)) || (MiniMapVisible() && (DungeonVisible() || MirrorNear() || QuestCount() || QuestBoard(&x, &y) || Cfg().path || StrategyOn() || ContractActive(&name, &a, &b, &c) || HuntNight(&a, &b) || WanderingBoss(&name, &a, &x, &y)));
 }
 
 static void CentredText(ImDrawList* dl, float y, ImU32 color, const char* text) {
@@ -71,13 +151,14 @@ static void CentredText(ImDrawList* dl, float y, ImU32 color, const char* text) 
 void ModsDraw() {
     StrategyDraw();
     RaisedDraw();
+    BossFightDraw();
     auto dl = ImGui::GetBackgroundDrawList();
     float h = ImGui::GetIO().DisplaySize.y;
     char text[256];
     if (CampfirePrompt(text, sizeof(text))) CentredText(dl, h - 215.0f, ui::kWhite, text);
 
     // Events, one line each, under the minimap and the box where the game shows a mission of its own.
-    if (!MiniMapVisible() || BigMapVisible()) return;
+    if (!MiniMapVisible() || BigMapVisible() || InventoryOpen() || ShopOpen()) return;
     float right = ImGui::GetIO().DisplaySize.x - ui::Px(20), y = 490.0f;
     auto line = [&](ImU32 color, const char* s) {
         ImVec2 size = ImGui::CalcTextSize(s);
@@ -86,15 +167,25 @@ void ModsDraw() {
     };
     std::string name;
     int done, need, coins, level;
-    double bx, by;
-    if (ContractActive(&name, &done, &need, &coins)) {
+    double bx, by, bz;
+    if (Cfg().missionTracker && ContractActive(&name, &done, &need, &coins)) {
         snprintf(text, sizeof(text), "%s (%d/%d)", name.c_str(), done, need);
         line(ui::kCyan, text);
     }
     bool urgent;
-    if (QuestAtBoard()) { snprintf(text, sizeof(text), "[%s] Banca de missões", Cfg().missionKey.c_str()); CentredText(dl, h - 240.0f, ui::kWhite, text); }
-    else if (InWorld() && DungeonLine(text, sizeof(text), &urgent)) line(urgent ? ui::kGreen : ui::kOrange, text);
-    if (InWorld()) for (int i = 0; QuestLine(i, text, sizeof(text), &urgent); ++i) line(urgent ? ui::kGreen : ui::kWhite, text);
+    float sx, sy;
+    if (InWorld() && !MenuOpen() && QuestBoard(&bx, &by, &bz) && Distance2(bx, by) < 90 && ScreenPoint(bx, by, bz + 7, &sx, &sy)) {  // it looks like any other stand
+        const char* sign = "Banca de missões";
+        ImVec2 size = ImGui::CalcTextSize(sign);
+        sy += sinf((float)(GetTickCount() % 1600) / 1600.0f * 6.2832f) * ui::Px(3);
+        ui::Marker(dl, ImVec2(sx, sy - ui::Px(22)), ui::Px(13), IM_COL32(230, 180, 60, 255), "!");
+        dl->AddText(ImVec2((float)(int)(sx - size.x * 0.5f), (float)(int)sy), IM_COL32(255, 210, 90, 255), sign);
+    }
+    bool aimed = g_aimed;
+    g_aimed = false;
+    if (int what = aimed ? 0 : NearThing()) CentredText(dl, h * 0.763f, ui::kWhite, what == 1 ? "[R] Banca de missões" : "[R] Mudar a aparência");
+    if (InWorld() && DungeonLine(text, sizeof(text), &urgent)) line(urgent ? ui::kGreen : ui::kOrange, text);
+    if (InWorld() && Cfg().missionTracker) for (int i = 0; QuestLine(i, text, sizeof(text), &urgent); ++i) line(urgent ? ui::kGreen : ui::kWhite, text);
     if (PathStatus(&done, &need, &coins)) {
         const char* who = Cfg().path == 1 ? "Espíritos" : "Erguidos";
         if (coins) snprintf(text, sizeof(text), "%s %d/%d  [%s] em %d s", who, done, need, Cfg().pathKey.c_str(), coins);
@@ -116,36 +207,12 @@ bool ModsTab() {
     Config& c = Cfg();
     bool changed = false;
     char text[400];
-    std::string offer;
-    int done, need, coins;
-    if (InWorld()) {
-        ui::Heading("Missões das cidades");
-        QuestList();
-        ui::Heading("Masmorras");
-        int wins, best = DungeonRecord(&wins);
-        ui::Text(ui::kWhite, "Vencidas: %d, maior dificuldade: %s", wins, DungeonDifficulty(best));
-        snprintf(text, sizeof(text), "Ruínas, catacumbas, palácios, árvores e rochas gigantes: entre e aperte %s para um desafio no seu nível, com 1 de 3 prêmios.", c.missionKey.c_str());
-        ui::Note(text);
-    }
-    ui::Heading("Contratos");
-    if (ContractActive(&offer, &done, &need, &coins)) {
-        ui::Text(ui::kWhite, "%s: %d de %d", offer.c_str(), done, need);
-        ui::Text(ui::kGrey, "Recompensa: %d moedas e um item", coins);
-        if (ui::Button("Desistir")) ContractDrop();
-    } else if (InWorld()) {
-        if (!ContractOffer(0, &offer, &coins)) ContractsRefresh();
-        for (int i = 0; i < 3; ++i) {
-            if (!ContractOffer(i, &offer, &coins)) continue;
-            ImGui::PushID(i);
-            if (ui::Button("Aceitar")) ContractAccept(i);
-            ImGui::PopID();
-            ImGui::SameLine();
-            ui::Text(ui::kWhite, "%s (%d moedas)", offer.c_str(), coins);
-        }
-        if (ui::Button("Outras ofertas")) ContractsRefresh();
-    } else ui::Note("Entre em um mundo para ver as ofertas.");
-    snprintf(text, sizeof(text), "A tecla %s abre esta página. Todo contrato dá também um item, e o que os seus pets derrotam também conta.", c.contractsKey.c_str());
+    ui::Heading("Onde fica cada coisa");
+    snprintf(text, sizeof(text), "%s: missões e contrato ativos. %s: equipe, com pets e contratados. %s: modo estratégia. "
+             "Banca das cidades (R): missões e contratos. Mestre de classe (R): classe e caminho. "
+             "Espelho (R): raça e aparência; há um em cada estalagem, e dá para construir o seu.", c.missionKey.c_str(), c.teamKey.c_str(), c.strategyKey.c_str());
     ui::Note(text);
+    changed |= ui::Toggle("Missões na tela enquanto joga", &c.missionTracker);
 
     ui::Heading("Eventos");
     changed |= ui::Toggle("Noites de caça", &c.huntNight);
@@ -153,46 +220,16 @@ bool ModsTab() {
              "Derrote 8 numa noite para ganhar um item raro.");
     changed |= ui::Int("Chance por noite", &c.huntNightChance, 5, 100, 5, "%d%%");
     changed |= ui::IntOrOff("Chefe errante a cada", &c.bossMinutes, 5, 120, 5, "%d min", "desligado");
-    ui::Hint("Um monstro da região vira chefe: o dobro do tamanho, 6 vezes mais vida. Aparece no mapa em roxo e deixa moedas, "
-             "pelo menos meio nível de experiência e um item raro.");
-
-    ui::Heading("Caminho");
-    const char* paths[] = { "Nenhum", "Invocador", "Necromante" };
-    if (c.path < 0 || c.path > 2) c.path = 0;
-    changed |= ui::Choice("Seguir o caminho do", &c.path, paths, 3);
-    snprintf(text, sizeof(text), "Invocador: seus pets e aliados causam 50%% mais dano e sofrem 35%% menos; a tecla %s chama espíritos dos seus pets por 60 s. "
-             "Necromante: os monstros que você ou o grupo derrota se erguem e lutam por você por 90 s; a tecla %s devolve todos e cura você.", c.pathKey.c_str(), c.pathKey.c_str());
-    ui::Hint(text);
-    if (InWorld()) ui::Text(ui::kGrey, "No seu nível: até %d espíritos (+1 a cada 10 níveis) ou %d erguidos (+1 a cada 8)", MostSpirits(), MostRaised());
-
-    ui::Heading("Grupo contratado");
-    if (InWorld()) {
-        for (int i = 0; i < kMercenaries; ++i) {
-            int job, seconds;
-            float life, most;
-            if (!MercenaryAt(i, &job, &life, &most, &seconds)) continue;
-            ImGui::PushID(100 + i);
-            if (ui::Button("Dispensar")) DismissMercenary(i);
-            ImGui::PopID();
-            ImGui::SameLine();
-            if (seconds) ui::Text(ui::kRed, "%s: volta em %d s", MercenaryJob(job), seconds);
-            else ui::Text(ui::kWhite, *MercenaryName(i) ? "%s (%s): vida %.0f de %.0f" : "%s%s: vida %.0f de %.0f", *MercenaryName(i) ? MercenaryName(i) : MercenaryJob(job), *MercenaryName(i) ? MercenaryJob(job) : "", life, most);
-        }
-        ui::Text(ui::kGrey, "Contratar por %d moedas:", MercenaryPrice());
-        for (int job = 0; job < 4; ++job) {
-            if (job) ImGui::SameLine();
-            if (ui::Button(MercenaryJob(job))) HireMercenary(job);
-        }
-        snprintf(text, sizeof(text), "Viajantes que você encontra sozinhos pelo mundo custam metade: fale com eles (R). Até 4 aliados, no seu nível. Quem cai volta em 60 segundos. A tecla %s abre o modo estratégia: câmera de cima e solta (WASD ou borda da tela), "
-                 "seleção com o botão esquerdo e ordens com o direito. Vale também para os pets, espíritos e erguidos.", c.strategyKey.c_str());
-        ui::Note(text);
-    }
+    ui::Hint("Um monstro da região vira chefe: o dobro do tamanho, mais vida e golpes avisados no chão. Aparece no mapa em roxo e deixa moedas, "
+             "de meio a um nível de experiência (mais, se for de nível acima do seu) e um item raro.");
+    changed |= ui::Toggle("Golpes avisados dos chefes", &c.bossAttacks);
+    ui::Hint("Os chefes marcam uma área no chão antes de um golpe forte. Saia dela a tempo e o chefe fica tonto por 4 segundos, sofrendo o dobro do dano. Com metade da vida ele chama ajuda e ataca mais.");
 
     ui::Heading("Exploração");
     changed |= ui::Int("Alcance da lanterna", &c.lanternRange, 1, 4, 1, "%dx");
     ui::Heading("Construções");
     changed |= ui::Toggle("Construir", &c.campfires);
-    ui::Hint("Abra a criação de itens (C): o painel à direita tem fogueira, cama e estações. Escolha o lugar e clique. Fogueiras e camas aparecem no mapa grande e dá para viajar até elas.");
+    ui::Hint("Abra a criação de itens (C): o painel à direita tem fogueira, cama, espelho e estações. Escolha o lugar e clique. Fogueiras e camas aparecem no mapa grande e dá para viajar até elas.");
     return changed;
 }
 

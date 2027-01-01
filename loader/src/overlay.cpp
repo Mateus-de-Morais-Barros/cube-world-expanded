@@ -116,6 +116,7 @@ static bool KeyPressed(int vk) {
     return pressed;
 }
 
+static bool g_dialogAside = false;
 static void (*g_dialog)() = nullptr;  // drawn instead of the settings
 
 static void SetMenu(bool open) {
@@ -239,6 +240,13 @@ static void TabVideo() {
     }
     ui::Hint("Texturas mais nítidas vistas de lado. Vale na hora.");
 
+    ui::Heading("Luz e sombras");
+    const char* sh[] = { "Desligadas", "Baixa", "Média", "Alta", "Ultra" };
+    if (ui::Choice("Sombras", &c.shadows, sh, 5)) g_dirty = true;
+    ui::Hint("Sombras do sol, que andam com a hora do dia. Vale na hora. Se o FPS cair, baixe um nível.");
+    if (ui::Toggle("Luz melhorada", &c.softLight)) g_dirty = true;
+    ui::Hint("Sol mais quente e luz azulada do céu nas partes na sombra. Desligada = a luz original do jogo.");
+
     ui::Heading("Visão");
     if (ui::IntOrOff("Distância de visão", &c.renderDistance, 10, 300, 10, "%d%%", "a do jogo")) g_dirty = true;
     ui::Hint("Quanto terreno fica carregado. Vale na hora: aumentar leva alguns segundos para o mundo aparecer. "
@@ -276,6 +284,36 @@ static void TabVideo() {
     if (c.showFps) {
         const char* corners[] = { "Acima, à esquerda", "Acima, à direita", "Abaixo, à esquerda", "Abaixo, à direita" };
         if (ui::Choice("Canto do FPS", &c.fpsCorner, corners, 4)) g_dirty = true;
+    }
+}
+
+static void TabSound() {
+    Config& c = Cfg();
+    if (ui::Percent("Volume geral", &c.soundMaster, 5)) { g_dirty = true; SoundSample(-1); }
+    ui::Hint("Vale para todos os sons. Em 0% o jogo fica mudo.");
+    if (GameSoundVolume() < 100) {
+        char text[120];
+        snprintf(text, sizeof(text), "O \"Volume dos efeitos\" nas opções do jogo está em %d%% e também diminui tudo.", GameSoundVolume());
+        ui::Note(text);
+    }
+
+    ui::Heading("Por tipo");
+    static const struct { const char *name, *hint; } kinds[kSoundKinds] = {
+        { "Combate", "Golpes, flechas, escudo, explosões e armadilhas." },
+        { "Gemidos de dor", "O som que personagens e monstros fazem quando levam dano." },
+        { "Magia", "Bolas de fogo, água, curas, escudos mágicos e carregar o golpe." },
+        { "Vozes", "A fala dos personagens e os gritos." },
+        { "Passos e movimento", "Andar, rolar e nadar." },
+        { "Ambiente", "Pássaros, grilos, corujas, portões e alavancas." },
+        { "Itens e menus", "Moedas, itens, poções, craft, cliques, subir de nível e missão completa." } };
+    for (int i = 0; i < kSoundKinds; ++i) {
+        if (ui::Percent(kinds[i].name, &c.soundKinds[i], 5)) { g_dirty = true; SoundSample(i); }
+        ui::Hint(kinds[i].hint);
+    }
+    if (ui::Button("Tudo em 100%")) {
+        c.soundMaster = 100;
+        for (int& v : c.soundKinds) v = 100;
+        g_dirty = true;
     }
 }
 
@@ -590,13 +628,13 @@ static void TabInfo() {
 
 // The tabs over the current panel and the page, leaving `footer` pixels under it.
 static void Settings(float footer) {
-    static const char* const names[] = { "Vídeo", "Jogo", "Expansão", "Classes", "Saves", "Controle", "Info" };
-    static const char* const pages[] = { "page0", "page1", "page2", "page3", "page4", "page5", "page6" };
-    static void (*const draw[])() = { TabVideo, TabWorld, TabExpansion, TabClasses, TabSaves, TabController, TabInfo };
+    static const char* const names[] = { "Vídeo", "Som", "Jogo", "Expansão", "Classes", "Saves", "Controle", "Info" };
+    static const char* const pages[] = { "page0", "page1", "page2", "page3", "page4", "page5", "page6", "page7" };
+    static void (*const draw[])() = { TabVideo, TabSound, TabWorld, TabExpansion, TabClasses, TabSaves, TabController, TabInfo };
     static int tab = 0;
-    if (g_forceTab >= 0 && g_forceTab < 7) tab = g_forceTab;
+    if (g_forceTab >= 0 && g_forceTab < 8) tab = g_forceTab;
     g_forceTab = -1;
-    ui::Tabs(names, 7, &tab);
+    ui::Tabs(names, 8, &tab);
     ui::BeginScroll(pages[tab], ImGui::GetContentRegionAvail().y - footer);
     draw[tab]();
     ui::EndScroll();
@@ -604,14 +642,16 @@ static void Settings(float footer) {
 
 void CloseMenu() { SetMenu(false); }
 
-void OpenDialog(void (*draw)()) {
+void OpenDialog(void (*draw)(), bool aside) {
     g_dialog = draw;
+    g_dialogAside = aside;
     SetMenu(true);
 }
 static void DrawDialog() {
     ImGuiIO& io = ImGui::GetIO();
     ImGui::SetNextWindowSizeConstraints(ImVec2(ui::Px(620), 0), ImVec2(ui::Px(620), io.DisplaySize.y - ui::Px(60)));
-    ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x * 0.5f, io.DisplaySize.y * 0.5f), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
+    // The one at the side hangs from its top: it changes height while the arrows are being clicked.
+    ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x * (g_dialogAside ? 0.98f : 0.5f), io.DisplaySize.y * (g_dialogAside ? 0.3f : 0.5f)), ImGuiCond_Always, g_dialogAside ? ImVec2(1, 0) : ImVec2(0.5f, 0.5f));
     bool open = true;
     if (ui::Begin("###cwedialog", ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoMove, IM_COL32(0, 0, 0, 225))) {
         ImGui::PushTextWrapPos(ui::Px(600));
@@ -625,7 +665,7 @@ static void DrawDialog() {
 }
 
 void OpenExpansion() {
-    g_forceTab = 2;
+    g_forceTab = 3;
     SetMenu(true);
 }
 
@@ -1008,7 +1048,7 @@ static void DrawMiniMap() {
     double bx, by;
     if (DungeonBoss(&bx, &by)) ui::Marker(dl, put(bx, by, &edge), 9.0f, IM_COL32(230, 60, 60, 255), "!");
     for (int i = 0; i < QuestCount(); ++i) if (QuestPlace(i, &bx, &by, false)) ui::Marker(dl, put(bx, by, &edge), 8.0f, IM_COL32(60, 200, 90, 255), "?");
-    if (QuestBoard(&bx, &by)) ui::Marker(dl, put(bx, by, &edge), 8.0f, IM_COL32(230, 180, 60, 255), "?");
+    if (QuestBoard(&bx, &by)) ui::Marker(dl, put(bx, by, &edge), 8.0f, IM_COL32(230, 180, 60, 255), "!");
     if (WanderingBoss(&boss, &bossLevel, &bx, &by)) ui::Marker(dl, put(bx, by, &edge), 9.0f, IM_COL32(190, 60, 230, 255), "!");
     for (auto& w : Waypoints()) {
         ImVec2 p = put(w.x, w.y, &edge);
@@ -1154,7 +1194,7 @@ static void DrawExtras() {
     TrainerDraw();
     BenchDraw();
     if (PlayerDrinking(&progress)) DrawDrinking(progress);
-    if (InventoryOpen()) DrawPetSlots();
+    if (InventoryOpen()) { DrawPetSlots(); BagDraw(); }
     DrawPetPanels();
     int kind = Cfg().proficiency ? ProficiencyOfItem(HoveredInventoryItem()) : -1;
     if (kind >= 0) {

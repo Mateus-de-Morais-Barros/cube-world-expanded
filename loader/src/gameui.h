@@ -38,6 +38,7 @@ void Value(const char* label, const char* text);
 bool Choice(const char* label, int* value, const char* const* names, int count);
 bool Toggle(const char* label, bool* value);
 bool Int(const char* label, int* value, int min, int max, int step, const char* fmt);
+bool Percent(const char* label, int* value, int step);  // 0 to 100, a bar to drag
 bool Float(const char* label, float* value, float min, float max, float step, const char* fmt);
 // 0 = off (text), then lowest..max
 bool IntOrOff(const char* label, int* value, int lowest, int max, int step, const char* fmt, const char* off);

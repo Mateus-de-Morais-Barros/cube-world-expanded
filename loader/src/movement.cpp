@@ -11,7 +11,8 @@
 // 3) Clock (Config::timeSpeed, WaitUntilHour): the world tick 0x60C510(world, ms, ...) adds
 //    10 ms of game time per ms (100 while the player sleeps) to world+0x80015C (ms since
 //    midnight) and handles midnight itself. We add the extra time right before it runs.
-#include "common.h"
+#include "gameapi.h"
+#include "gameui.h"
 #include <cstring>
 
 namespace cwe {
@@ -260,6 +261,8 @@ static void* g_world = nullptr;
 static DWORD g_lastTick = 0;
 static int g_waitLeft = 0;          // game ms still to skip
 
+static void* g_tickEvents = nullptr;
+void* BossTickEvents() { return g_tickEvents; }
 static void __fastcall Hook_WorldTick(void* world, void* /*edx*/, int ms, void* a, int b) {
     PerfWorldBegin();
     g_world = world;
@@ -278,11 +281,13 @@ static void __fastcall Hook_WorldTick(void* world, void* /*edx*/, int ms, void* 
         }
         Field<int>(world, 0x80015C) += extra;
     }
+    g_tickEvents = a;
     PetsBeforeTick(world);
     EventsBeforeTick(world);
     AlliesBeforeTick(world);
     GliderBeforeTick(world, ms);
     ((WorldTick_t)Addr(kFnWorldTick))(world, ms, a, b);
+    g_tickEvents = nullptr;
     PerfWorldEnd();
 }
 
@@ -306,10 +311,52 @@ void WaitUntilHour(float hour) {
 
 bool Waiting() { return g_waitLeft > 0; }
 
+// ---------------------------------------------------------------- lying on a bed
+// Action 0x54 (creature+0x68). The window opens once each time the player lies down.
+static bool g_resting = false;  // until the chosen hour
+static bool Sleeping() { return game::InWorld() && Field<unsigned char>(game::Player(), 0x68) == 0x54; }
+
+static void BedDialog() {
+    int h, m;
+    if (!Sleeping() || !GameTime(&h, &m)) { CloseMenu(); return; }
+    static int target = 7;
+    float until = -1;
+    ui::Text(ui::kCyan, "Descansar");
+    ui::Text(ui::kGrey, "Agora são %02d:%02d. Dormir também recupera a vida.", h, m);
+    if (Waiting()) {
+        ui::Text(ui::kGreen, "O tempo está passando...");
+        if (ui::Button("Parar")) { g_resting = false; WaitUntilHour(-1.0f); }
+        return;
+    }
+    ui::Heading("Dormir até");
+    if (ui::Button("Manhã (7:00)")) until = 7;
+    if (ui::Button("Tarde (12:00)")) until = 12;
+    if (ui::Button("Noite (20:00)")) until = 20;
+    ui::Int("Outra hora", &target, 0, 23, 1, "%02d:00");
+    if (ui::Button("Dormir até essa hora")) until = (float)target;
+    if (until >= 0) { WaitUntilHour(until); g_resting = true; }
+}
+
+void BedUpdate() {
+    static bool was = false;
+    bool now = Sleeping();
+    if (g_resting && !Waiting()) {
+        g_resting = false;
+        if (now) { CloseMenu(); OverlaySetStatus("Chegou a hora escolhida. Ande para levantar da cama"); }
+    }
+    if (now && !was && !MenuOpen()) OpenDialog(BedDialog, true);
+    was = now;
+}
+
 void InstallMovementHooks() {
     g_delta = (ULONG_PTR)GetModuleHandleW(nullptr) - kImageBase;
     InstallGlider();
     InstallView();
+    InstallShadows();
+    InstallSound();
+    InstallBag();
+    InstallPrompts();
+    InstallBossFight();
     InstallFastGen();
     InstallPerf();
     bool camera = HookWheel(), windows = HookWalking(), clock = true;

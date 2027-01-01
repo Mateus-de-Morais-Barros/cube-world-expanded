@@ -504,3 +504,58 @@ O `Cube.exe` não tem a marca `LARGE_ADDRESS_AWARE` e para em 2 GB; com visão e
 - Missão do próprio jogo no lugar: `+0x30` número, `+0x34` tipo, `+0x38` espécie, `+0x3C` nível, `+0x4C`/`+0x50` zona do alvo.
 - Chefes de masmorra já vêm com `+0x178` entre 400 e 1500 e tamanho perto de 2.
 - Objeto `0x15`: banca de feira, usada como banca de missões. O calçamento das cidades é o bloco de tipo 11.
+
+## Raças e aparência (`loader/src/races.cpp`, 29/12)
+
+- Jogador `+0x1D28` aponta para as escolhas, salvas no personagem: raça 0 a 7, `+4` gênero (byte), `+8` rosto, `+0xC` cabelo, `+0x10` cor (RGB).
+- `0x43F7C0(espécie*, aparência*, escolhas*)` monta a aparência (criatura `+0x78`), ao carregar e na criação. Raça acima de 7 não muda a espécie: o CWE usa 100 + espécie.
+- `0x428750(aparência)` cria uma vazia e `0x459800(destino, origem)` copia. Sem começar de uma vazia, só a cabeça aparece.
+- Tela de criação (widget): raça `+0x18C`, classe `+0x190`, gênero `+0x194`, rosto `+0x198`, cabelo `+0x19C`, cores `+0x1A0`. Setas da raça: `0x42BA60` e `0x42BAB0`; aplica em `0x42C080`. Nome da raça: `0x428F2B`, escrito por `0x40E6F0` em `0x428F74`.
+
+## Luz e sombras (`loader/src/shadows.cpp`, 29/12)
+
+| Endereço | O que é |
+|---|---|
+| `0x448170(sol, contraluz, direção, ambiente)` | luzes da cena, chamada em `0x4B1A9C`; vão para `c34`, `c35`, `c33` e `c38` do vertex shader |
+| `0x4AC6C9` | testa se cada coluna de terreno (32 x 32 blocos) carregada aparece na câmera; ela está travada nessa hora |
+| coluna | `+0x18`/`+0x1C` posição em colunas, `+8` lista de malhas; malha: `+4` vértices, `+8` índices, `+0x10`/`+0x14` quantos vértices e triângulos, `+0x1C` altura |
+| `0x4B1D9A`, `0x4E6E4D` | desenho do terreno e o dos modelos |
+
+- Vértice: `xyz` e, em `w`, o número da face (0 a 5); cor em `COLOR` com a oclusão no `w`. O pixel shader do jogo só declara `v0.xyz`.
+- A direção aponta para o sol e fica sempre no plano norte-sul (`x = 0`). O CWE a inclina 0,35 para leste, para haver sombra ao meio-dia.
+- O mundo é desenhado de novo visto do sol em uma textura `R32F` com dois quadrados: um nítido perto do herói e um largo. As criaturas e plantas vêm do quadro anterior.
+- O Direct3D deixa a thread principal em precisão simples: contas com a posição no mundo (8 milhões de blocos) erram uma fração de bloco. Subtraia em inteiros antes de converter.
+- `c36` é a posição da câmera que o shader usa, e difere da matriz por uma fração de bloco pelo mesmo motivo.
+- O Direct3D do Windows confere os shaders e o Wine não: no máximo uma constante diferente por instrução, e `lrp` não pode escrever em um registrador que lê. Para conferir antes: `D3DDisassemble` e `D3DAssemble` da `d3dcompiler_47.dll` da Microsoft.
+
+## Som (`loader/src/sound.cpp`, 30/12)
+
+- Todo som passa por `0x484350`: 101 números (0 a 100), cada um com seu `.wav` de `data2.db` (tabela em `0x485E90`). O volume final é multiplicado por `GameController+0x184` (`soundVolume`). `0x484320(gc, id)` toca na posição da câmera.
+- Motor de som em `GameController+0x800714` (`XAudio2Engine`): `+0x04` toca música (`0x623980`), `+0x14` volume das duas músicas (`0x623A00`), `+0x18` toca um som, `+0x1C` carrega.
+- Gemidos de quem leva dano: 60 a 80, um par (masculino, feminino) por raça. São gravados tão altos quanto os golpes, por isso têm volume próprio.
+- **Não há música nesta versão:** nada chama `0x623980` e os `.db` não têm arquivo de música. `musicVolume` (`+0x188`) não tem efeito.
+
+## Golpes, itens que caem e aliados (`bossfight.cpp`, `difficulty.cpp`, `allies.cpp`, 30/12)
+
+- Golpe (`0x48` bytes): `+0x00` quem bate, `+0x08` quem apanha, `+0x10` dano, `+0x18` ms de atordoamento, `+0x20` posição, `+0x38` empurrão, `+0x45` tipo. Para bater de fora do jogo: `0x486290(eventos, golpe)` mostra na tela e `0x595A60(mundo, golpe, eventos, zonas)` aplica. As duas listas só existem dentro da atualização do mundo (`0x60C510`): `eventos` é o segundo parâmetro e `zonas` nasce em `0x60CD0B`.
+- Criatura `+0x12C` = ms atordoada; `+0x40` = aceleração pedida pela IA.
+- `0x59B180(mundo, criatura, zonas)` solta os itens de quem morre: 1 em 4 deixa um dos itens que veste (sempre, com a marca `0x200` em `+0x7E`), 1 em 10 um item extra, 1 em 50 uma fórmula. Quem tem a marca `0x18` larga restos (1 em 20) em vez de moedas. Vale para qualquer lado: contratados e erguidos também soltavam.
+- Restos: item tipo `14`, `+4` semente, `+0x0C` raridade 1 a 3, `+0x10` nível. `0x59AEB0(mundo, item, posição, ângulo, escala, zonas)` põe um item no chão.
+- A subida de nível soma quantos níveis a experiência pagar de uma vez.
+- A IA de seguir (`0x43ACE0`) para a 4 blocos do alvo. Os aliados recebem um alvo falso, um pouco além do lugar de cada um.
+- A vida das espécies varia até dez vezes no mesmo nível (a de número 70 tinha 27 mil no nível 10). Por isso os chefes têm piso e teto em relação à vida do jogador.
+
+## Mochila, adaptação de itens e cama (`bag.cpp`, `movement.cpp`, 30/12)
+
+- Criatura `+0x11DC`: abas da mochila, cada uma um vetor de `0x11C` bytes `{quantidade, item}`; espaço vazio tem quantidade 0. Aba aberta: janela `gc+0x800954`, `+0x1B4`. Platina: criatura `+0x1308`.
+- Adaptar: janela `gc+0x800904`; `0x40F570` = item escolhido (recusa os já adaptados, marca `1` em item `+0x0E`), `0x40F4F0` = preço em platina, recalculado em `0x410B9B` para mostrar; pago em `0x47C748`. Preço original: `2 * 2^((nível + raridade - 1) / 4)` por nível, dobra a cada 4 níveis. Um chefe ou missão do jogo dá no máximo 51 moedas (`0x5968FA`).
+- Dormindo: criatura `+0x68` = `0x54` (sentado = `0x53`). Escrever 0 ali não levanta: o objeto em uso repete a ação a cada ciclo (`0x60D5DA`).
+
+## Modelos próprios e avisos na mira (`mirror.cpp`, `modsui.cpp`, 30/12)
+
+- gc `+0x800724`: vetor com o modelo de cada tipo de objeto do mundo (`0x4E` entradas, montado em `0x462C14`). O desenho (`0x4B2D02`) confere o tamanho, então basta aumentar o vetor (`0x4871E0(vetor, quantos, &valor)`) para criar um tipo novo. O espelho é o tipo `0x50`.
+- Modelo: `0x60` bytes de `0x68D668`; construtor `0x4E6A20(dispositivo, 0)`, com o dispositivo em gc `+0x310`; `0x4E7650(largura, profundidade, altura, rgb, 1)` recebe os voxels (preto = vazio). `0x4E7290(nome, banco, marca)` lê um `.cub`: do banco, ou do disco com banco 0.
+- O tamanho do objeto (`+0x24`) estica o modelo para caber.
+- Estalagens: os quartos têm camas (`0x13`) e criados-mudos (`0x14`) feitos em `0x5F21A1`. Um criado-mudo a cada 45 blocos vira espelho.
+- gc `+0x800A84`: objeto na mira (zona x, zona y, índice). O aviso sai da tabela de `0x49D4AC`; tipos sem uso mostram "[R] Examine" em `0x496EF7`, trocado pelo nosso texto.
+- Mascote principal: item em criatura `+0x1020`; zerar o item faz o jogo tirar a criatura.

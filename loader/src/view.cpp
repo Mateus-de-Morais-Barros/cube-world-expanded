@@ -21,6 +21,7 @@ namespace cwe {
 using namespace game;
 
 enum : unsigned { kRenderDistance = 0x180, kTerrainRange = 0x1D4 };
+void ShadowsOnVertexShader();
 static int g_gameValue = -1;  // what the game's own option says
 static int g_written = -1;    // what we wrote over it
 
@@ -52,9 +53,17 @@ static HRESULT STDMETHODCALLTYPE Hook_CreateVertexShader(IDirect3DDevice9* dev, 
         copy[kAt + 6] = copy[kAt + 7] = 0x80D00005;                                // r5.xxyw
         const DWORD add[] = { 0x03000002, 0x80070005, 0x80E40000, 0xA0E4002B };    // add r5.xyz, r0, c43
         copy.insert(copy.begin() + kAt, add, add + 4);
+        // For shadows.cpp: the normal, which stays in r4 from the lights to the end.
+        const DWORD normal[] = { 0x02000001, 0xE0070006, 0x80E40004 };             // mov o6.xyz, r4
+        copy.insert(copy.end() - 1, normal, normal + 3);
+        const DWORD declare[] = { 0x0200001F, 0x80040005, 0xE0070006 };            // dcl_texcoord4 o6.xyz
+        size_t at = 1;
+        while ((copy[at] & 0xFFFF) == 0xFFFE) at += 1 + ((copy[at] >> 16) & 0x7FFF);  // comments
+        copy.insert(copy.begin() + at, declare, declare + 3);
         if (SUCCEEDED(o_CreateVertexShader(dev, copy.data(), out))) {
             g_dev = dev;
             g_shaderOk = true;
+            ShadowsOnVertexShader();
             Log("Neblina: medida a partir do personagem");
             return D3D_OK;
         }

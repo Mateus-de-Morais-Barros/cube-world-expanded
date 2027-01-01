@@ -121,6 +121,7 @@ void UiNewFrame() { ++g_frame; }
 bool GameOptionsVisible() { return g_ok && g_frame - g_optionsFrame <= 2; }
 bool CraftScreenVisible() { return g_ok && g_bpWidget && g_frame - g_bpFrame <= 2; }
 void* CraftWidget() { return g_bpWidget; }
+void* CreationWidget() { return CharacterCreationVisible() ? g_charWidget : nullptr; }
 bool CharacterCreationVisible() { return g_ok && g_charWidget && g_frame - g_charFrame <= 2; }
 
 // Natural and fantasy hair colours (R, G, B).
@@ -144,10 +145,10 @@ void RandomizeCharacter() {
     auto field = [w](int off) -> int& { return *(int*)(w + off); };
     auto apply = (Apply_t)Addr(kFnCharApply);
 
-    int race = (int)Rand(8);
-    field(0x18C) = race;
     field(0x190) = (int)Rand(4);
     field(0x194) = (int)Rand(2);
+    const int race = (int)Rand(RaceCount());
+    if (RacesInCreation()) SetCreationRace(w, race, false); else field(0x18C) = race;
     // Ask the game how many faces/haircuts this race+gender has.
     field(0x198) = -1;
     field(0x19C) = -1;
@@ -158,8 +159,8 @@ void RandomizeCharacter() {
     const unsigned char* c = kHairColors[Rand(sizeof(kHairColors) / 3)];
     for (int i = 0; i < 3; ++i) { w[0x1A0 + i] = c[i]; w[0x1A3 + i] = c[i]; }
     // Finish through the game's own "race →" button: click sound + preview rebuild.
-    field(0x18C) = race == 0 ? 7 : race - 1;
-    ((Handler_t)Addr(kFnRaceNext))(w);
+    if (RacesInCreation()) SetCreationRace(w, race, true);
+    else { field(0x18C) = race == 0 ? 7 : race - 1; ((Handler_t)Addr(kFnRaceNext))(w); }
     Log("Aleatorio: raca=%d classe=%d genero=%d rosto=%d/%d cabelo=%d/%d", field(0x18C), field(0x190), field(0x194),
         field(0x198), faces, field(0x19C), hairs);
 }

@@ -100,18 +100,100 @@ void* __cdecl AiOwner(void* creature, void* owner) {
     return StandIn(creature, *o, target);
 }
 
+// ---------------------------------------------------------------- not on top of the player
+// The follow behaviour goes straight to the player and stops 4 blocks away: everybody ends in the
+// same place. While the player stands still each one takes a spot of its own, 3 to 7 blocks away,
+// and now and then another one; walking, each one keeps to its side.
+struct Spot { int64_t id; double angle, radius, best; DWORD until, gained; bool there; };
+static Spot g_spots[24];
+static Order g_goal;               // where the one being moved goes
+static bool g_hasGoal = false;
+static double g_lastX = 0, g_lastY = 0;
+static DWORD g_moved = 0;
+
+static void WatchPlayer(void* player) {  // every update
+    double x = Coord(player, 0), y = Coord(player, 1);
+    if (hypot(x - g_lastX, y - g_lastY) > 0.5) { g_lastX = x; g_lastY = y; g_moved = GetTickCount(); }
+}
+static bool TakesSpots(int64_t id) {
+    if (AllyId(id)) return true;
+    for (int i = 0; i < kPetSlots; ++i) if (id && PetSlotCreature(i) == id) return true;
+    return false;
+}
+static double Turn(int n) { return EventsRandom(n) * 0.001; }
+static void NewSpot(Spot& s, void* c, void* player, DWORD now) {
+    // The widest gap between the others, seen from the player.
+    double best = -1;
+    for (int k = 0; k < 10; ++k) {
+        double angle = Turn(6283), radius = 3.4 + Turn(3200), nearest = 99;
+        double x = Coord(player, 0) + cos(angle) * radius, y = Coord(player, 1) + sin(angle) * radius;
+        for (auto& o : g_spots) if (o.id && o.id != s.id) nearest = std::fmin(nearest, hypot(Coord(player, 0) + cos(o.angle) * o.radius - x, Coord(player, 1) + sin(o.angle) * o.radius - y));
+        double value = std::fmin(nearest, 5.0) - 0.15 * hypot(Coord(c, 0) - x, Coord(c, 1) - y);
+        if (fabs(GroundAt(x, y, Coord(player, 2) - 0.5) - Coord(player, 2)) > 3) value -= 6;  // a wall or a hole
+        if (value > best || k == 0) { best = value; s.angle = angle; s.radius = radius; }
+    }
+    s.until = now + 9000 + (DWORD)EventsRandom(16000);
+    s.there = false;
+    s.best = 1e9;
+    s.gained = now;
+}
+// Decides where the creature goes now; false = it stays where it is.
+static bool Wander(void* c, void* player) {
+    const DWORD now = GetTickCount();
+    const int64_t id = Field<int64_t>(c, kId);
+    Spot* s = nullptr;
+    for (auto& o : g_spots) if (o.id == id) s = &o;
+    if (!s) {
+        for (auto& o : g_spots) if (!s && (!o.id || !Find(o.id))) s = &o;
+        if (!s) s = &g_spots[0];
+        *s = Spot();
+        s->id = id;
+        NewSpot(*s, c, player, now);
+    }
+    const double x = Coord(c, 0), y = Coord(c, 1), px = Coord(player, 0), py = Coord(player, 1), away = hypot(x - px, y - py);
+    const bool still = now - g_moved > 900;
+    if (still && (int)(now - s->until) > 0) NewSpot(*s, c, player, now);
+    const double sx = px + cos(s->angle) * (still ? s->radius : 3.0), sy = py + sin(s->angle) * (still ? s->radius : 3.0), off = hypot(sx - x, sy - y);
+    if (!still) s->there = false;
+    // Stuck behind something for a while: shows up at its spot.
+    if (off < s->best - 0.7 || off < 4) { s->best = off; s->gained = now; }
+    if (away > 22 && now - s->gained > 5000) {
+        Field<int64_t>(c, kPos) = (int64_t)(sx * 65536.0);
+        Field<int64_t>(c, kPos + 8) = (int64_t)(sy * 65536.0);
+        Field<int64_t>(c, kPos + 16) = (int64_t)((GroundAt(sx, sy, Coord(player, 2) - 0.5) + 1.5) * 65536.0);
+        s->best = 1e9; s->gained = now;
+        return false;
+    }
+    if (still && (off < 1.1 || (now - s->gained > 2500 && away > 2.5 && away < 7.5))) s->there = true;
+    if (s->there && away > 2.2 && away < 8.5) return false;
+    if (s->there) NewSpot(*s, c, player, now);
+    if (!still && away < 4.5) return false;
+    // The behaviour stops 4 blocks before its goal: put it that much beyond the spot.
+    double beyond = still && off > 0.1 ? 3.7 / off : 0;
+    g_goal = Order();
+    g_goal.x = sx + (sx - x) * beyond; g_goal.y = sy + (sy - y) * beyond; g_goal.z = Coord(player, 2);
+    return true;
+}
+
 typedef void*(__thiscall * FindNode_t)(void* map, void** out, const int64_t* id);
 typedef bool(__thiscall * Follow_t)(void* behaviour, void* creature, void* world, int ms, void* a);
 static Follow_t o_Follow = nullptr;
 static bool __fastcall Hook_Follow(void* behaviour, void* /*edx*/, void* creature, void* world, int ms, void* a) {
     g_following = creature;
+    void* player = Player();
+    int64_t id = Field<int64_t>(creature, kId);
+    if (player && creature != player && !OrderOf(id) && TakesSpots(id) && Field<int64_t>(creature, kOwner) == Field<int64_t>(player, kId)) {
+        g_hasGoal = true;
+        if (!Wander(creature, player)) { g_goal = Order(); g_goal.x = Coord(creature, 0); g_goal.y = Coord(creature, 1); g_goal.z = Coord(creature, 2); }
+    }
     bool busy = o_Follow(behaviour, creature, world, ms, a);
     g_following = nullptr;
+    g_hasGoal = false;
     return busy;
 }
 static void* __fastcall Hook_FollowWhom(void* map, void* /*edx*/, void** out, const int64_t* id) {
     void* r = ((FindNode_t)Addr(0x477D90))(map, out, id);
-    Order* o = g_following ? OrderOf(Field<int64_t>(g_following, kId)) : nullptr;
+    Order* o = g_hasGoal ? &g_goal : g_following ? OrderOf(Field<int64_t>(g_following, kId)) : nullptr;
     if (!o || !Player() || *id != Field<int64_t>(Player(), kId)) return r;
     static struct { char pad[0x18]; void* creature; } node;
     Order go = *o;
@@ -227,7 +309,7 @@ bool RockAbove(double x, double y, double z) {
 // met != 0: a traveller found in the world, with its own looks and equipment (a copy of creature
 // +0x10..+0x1178, plain data, kept in cwe\travelers\<seed>.dat). It is the id it had in world `world`.
 static const int kCopied = 0x1168;
-struct Mercenary { bool used; int job, species, seed; DWORD back; int64_t met; int world; char name[16]; std::vector<unsigned char> looks; bool joining; };
+struct Mercenary { bool used; int job, species, seed; DWORD back; int64_t met; int world; char name[16]; std::vector<unsigned char> looks; bool joining, fallen; };  // fallen: in a dungeon, until the player dies, wins or leaves
 static Mercenary g_mercs[kMercenaries];
 static char g_name[17] = "";
 static int g_seed = 0;
@@ -313,7 +395,7 @@ static void PrepareMerc(void* c, void* data) {
     }
     Field<int>(c, kSpecies) = m.species;
     Field<int>(c, kLevel) = level;
-    srand((unsigned)m.seed);  // the same face every time
+    GameSeed((unsigned)m.seed);  // the same face every time
     ((Appearance_t)Addr(0x43F7C0))(&Field<int>(c, kSpecies), &Field<char>(c, 0x78), 0);
     Field<unsigned char>(c, kClass) = (unsigned char)(m.job + 1);
     static const int cloth[] = { 1, 26, 25, 27 };  // iron, linen, silk, cotton
@@ -329,7 +411,7 @@ static void PrepareMerc(void* c, void* data) {
 }
 
 const char* MercenaryName(int i) { return g_mercs[i].name; }
-int MercenaryPrice() { return 150 + 60 * Field<int>(Player(), kLevel); }
+int MercenaryPrice(bool company) { return (75 + 30 * Field<int>(Player(), kLevel)) * (company ? 3 : 1); }
 const char* MercenaryJob(int job) { return kJobs[job & 3]; }
 bool MercenaryAt(int i, int* job, float* life, float* maxLife, int* seconds) {
     auto& m = g_mercs[i];
@@ -337,32 +419,17 @@ bool MercenaryAt(int i, int* job, float* life, float* maxLife, int* seconds) {
     *job = m.job; *life = *maxLife = 0; *seconds = 0;
     int left = (int)(m.back - GetTickCount());
     if (m.back && left > 0) *seconds = left / 1000 + 1;
+    if (m.fallen) *seconds = -1;
     for (auto& a : g_allies)
         if (a.id && a.kind == kMercenary && a.mercenary == i)
             if (void* c = Find(a.id)) { *life = Field<float>(c, kLife); *maxLife = MaxLife(c); }
     return true;
 }
-void HireMercenary(int job) {
-    if (!InWorld()) return;
-    int free = -1;
-    for (int i = kMercenaries - 1; i >= 0; --i) if (!g_mercs[i].used) free = i;
-    if (free < 0) { OverlaySetStatus("O grupo já está completo"); return; }
-    int& coins = Field<int>(Player(), kCoins);
-    if (coins < MercenaryPrice()) { OverlaySetStatus("Faltam moedas para contratar"); return; }
-    coins -= MercenaryPrice();
-    Mercenary m = {};
-    m.used = true; m.job = job;
-    m.seed = (int)(GetTickCount() & 0x7FFFFFFF);
-    static const int races[] = { 0, 1, 2, 3, 4, 5, 6, 7, 11, 12, 13, 14, 15 };
-    m.species = races[(m.seed / 7) % 13];
-    g_mercs[free] = m;
-    SaveMercs();
-    Sound();
-}
 // ---------------------------------------------------------------- travellers met in the world
 static const char* const kNames[] = { "Brann", "Tilda", "Orin", "Maeva", "Garrik", "Lyra", "Torvan", "Isolda", "Kael", "Nerina", "Dorian", "Freya",
                                       "Ulric", "Selma", "Hakon", "Brisa", "Alaric", "Runa", "Corvin", "Elga", "Tarik", "Vesna", "Jorund", "Mirela" };
 static int64_t g_talking = 0;
+static bool g_company = false;  // it travels in a group
 static bool Traveler(void* c) {
     if (!c || Field<unsigned char>(c, kHostility) != 3 || Field<float>(c, kLife) <= 0) return false;
     int job = Field<unsigned char>(c, kClass);
@@ -376,7 +443,7 @@ static const char* NameOf(void* c) {  // the peoples come in pairs of species, m
 static void Recruit(void* c) {  // world locked
     int free = -1;
     for (int i = kMercenaries - 1; i >= 0; --i) if (!g_mercs[i].used) free = i;
-    int price = MercenaryPrice() / 2;
+    int price = MercenaryPrice(g_company);
     int& coins = Field<int>(Player(), kCoins);
     if (free < 0 || coins < price) return;
     Mercenary m = {};
@@ -406,13 +473,13 @@ static void TravelerDialog() {
     Lock lock;
     void* c = Find(g_talking);
     if (!Traveler(c) || Distance(c, Player()) > 20) { CloseMenu(); return; }
-    int job = Field<unsigned char>(c, kClass) - 1, price = MercenaryPrice() / 2, used = 0;
+    int job = Field<unsigned char>(c, kClass) - 1, price = MercenaryPrice(g_company), used = 0;
     for (auto& m : g_mercs) used += m.used;
     ui::Text(ui::kCyan, "%s, viajante", NameOf(c));
     ui::Text(ui::kWhite, "%s, nível %d", kJobs[job], Field<int>(c, kLevel));
-    ui::Note("\"Estou viajando sem companhia. Por um preço justo, eu vou com você.\"");
-    ui::Note("Entra com a aparência e o equipamento que tem agora e acompanha o seu nível. Se cair, volta em 60 segundos.");
-    if (used >= kMercenaries) ui::Text(ui::kRed, "O grupo já está completo. Dispense alguém na página Expansão (%s).", Cfg().contractsKey.c_str());
+    ui::Note(g_company ? "\"Já tenho companhia. Para eu deixar o meu grupo, o pagamento tem que valer a pena.\"" : "\"Estou viajando sem companhia. Por um preço justo, eu vou com você.\"");
+    ui::Note("Entra com a aparência e o equipamento que tem agora e acompanha o seu nível. Se cair, volta em 60 segundos. Em uma masmorra, só volta quando você morrer, vencer ou sair.");
+    if (used >= kMercenaries) ui::Text(ui::kRed, "O grupo já está completo. Dispense alguém no menu da equipe (%s).", Cfg().teamKey.c_str());
     else if (Field<int>(Player(), kCoins) < price) ui::Text(ui::kRed, "Custa %d moedas. Faltam %d.", price, price - Field<int>(Player(), kCoins));
     else {
         char label[64];
@@ -429,10 +496,7 @@ bool TravelerTalk(void* c) {
         if (p.type == 1 && hypot(p.x - Coord(c, 0), p.y - Coord(c, 1)) < p.radius) return false;
     int company = 0;
     EachCreature([&](void* o) { if (o != c && Traveler(o) && Distance(o, c) < 30) ++company; });
-    if (company) {
-        OverlaySetStatus("Este viajante já tem companhia. Só quem viaja sozinho aceita entrar para o seu grupo");
-        return true;
-    }
+    g_company = company > 0;
     g_talking = Field<int64_t>(c, kId);
     OpenDialog(TravelerDialog);
     return true;
@@ -590,6 +654,7 @@ void AlliesBeforeTick(void* world) {
         LoadMercs();
     }
     HeroTick(world, player);
+    WatchPlayer(player);
     if (!MiniMapVisible()) return;
     DWORD now = GetTickCount();
     bool alive = Field<float>(player, kLife) > 0;
@@ -606,7 +671,11 @@ void AlliesBeforeTick(void* world) {
         if (a.kind == kRaised && Cfg().path != 2) over = true;
         if (dead || over) {
             if (c) DismissFollower(world, a.id);
-            if (c && dead && a.kind == kMercenary) g_mercs[a.mercenary].back = (now + 60000) | 1;
+            if (c && dead && a.kind == kMercenary) {
+                Mercenary& m = g_mercs[a.mercenary];
+                if (DungeonFighting()) { m.fallen = true; OverlaySetStatus(((*m.name ? std::string(m.name) : std::string(kJobs[m.job])) + " caiu. Só volta quando você morrer, vencer ou sair").c_str()); }
+                else m.back = (now + 60000) | 1;
+            }
             ClearOrder(a.id);
             a = Ally();
             continue;
@@ -619,6 +688,13 @@ void AlliesBeforeTick(void* world) {
     if (now - looked > 500) {  // the traveller itself leaves the road, today and any other day
         looked = now;
         for (auto& m : g_mercs) if (m.used && m.met && m.world == Seed() && Find(m.met)) RemoveSpawn(m.met);
+    }
+    // Out of the dungeon, or back from death: the ones who fell there return with the player.
+    static bool died = false;
+    if (!alive) died = true;
+    else if (died || !DungeonFighting()) {
+        for (auto& m : g_mercs) if (m.used && (m.fallen || (died && m.back))) { m.fallen = false; m.back = (now + 1500) | 1; }
+        died = false;
     }
     if (!alive || hide) return;
 
@@ -640,7 +716,7 @@ void AlliesBeforeTick(void* world) {
     }
     for (int i = 0; i < kMercenaries; ++i) {
         auto& m = g_mercs[i];
-        if (!m.used || (m.back && (int)(now - m.back) < 0)) continue;
+        if (!m.used || m.fallen || (m.back && (int)(now - m.back) < 0)) continue;
         bool here = false;
         for (auto& a : g_allies) here |= a.id && a.kind == kMercenary && a.mercenary == i;
         Ally* a = here ? nullptr : Free();

@@ -88,6 +88,14 @@ static bool Project(const View& v, double x, double y, double z, ImVec2* out) {
     return true;
 }
 
+bool ScreenPoint(double x, double y, double z, float* sx, float* sy) {
+    View v;
+    ImVec2 p;
+    if (!CurrentView(&v) || !Project(v, x, y, z, &p)) return false;
+    *sx = p.x; *sy = p.y;
+    return true;
+}
+
 // Ground under the mouse; over a tree, the ground below it. Lock first.
 static bool Ground(const View& v, ImVec2 mouse, double* out) {
     double sx = (mouse.x / v.w * 2 - 1) / v.px, sy = (1 - mouse.y / v.h * 2) / v.py, d[3];

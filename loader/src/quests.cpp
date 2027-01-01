@@ -172,7 +172,7 @@ static void MakeOffers() {
     for (int i = 0; i < 8; ++i) Roll(2);
     std::vector<Place> dungeons, lands;
     for (auto& p : PlacesAround(g_city.x, g_city.y, 2)) {
-        if (p.type == 5 || p.type == 11 || p.type == 12 || p.type == 14) dungeons.push_back(p);
+        if (p.type == 5 || p.type == 11 || p.type == 12 || p.type == 14) { if (!DungeonBeaten(p.x, p.y)) dungeons.push_back(p); }
         else if (p.type != 1) lands.push_back(p);
     }
     const int level = Field<int>(Player(), kLevel), standing = Standing(PointsIn(g_city.cellX, g_city.cellY));
@@ -214,7 +214,7 @@ static std::string Text(const Quest& q) {
     char t[200];
     if (q.kind == kHunt) snprintf(t, sizeof(t), "Derrote %d monstros: %s", q.need, q.place.c_str());
     else if (q.kind == kDeliver) snprintf(t, sizeof(t), "Entregue %d %s", q.need, kMaterials[q.material].name);
-    else if (q.kind == kDungeon) snprintf(t, sizeof(t), "Vença o desafio %s: %s", DungeonDifficulty(q.difficulty), q.place.c_str());
+    else if (q.kind == kDungeon) snprintf(t, sizeof(t), "Derrote o chefe: %s", q.place.c_str());
     else snprintf(t, sizeof(t), "Explore: %s", q.place.c_str());
     return t;
 }
@@ -233,6 +233,10 @@ static void Advance(Quest& q) {
         char text[220];
         snprintf(text, sizeof(text), "Missão cumprida: %s. Volte à banca da %s", Text(q).c_str(), q.city.c_str());
         OverlaySetStatus(text);
+    } else if (!Cfg().missionTracker) {
+        char text[220];
+        snprintf(text, sizeof(text), "%s (%d/%d)", Text(q).c_str(), q.done, q.need);
+        OverlaySetStatus(text);
     }
     Save();
 }
@@ -240,8 +244,8 @@ void QuestKill(void* victim) {
     for (auto& q : g_active)
         if (q.kind == kHunt && hypot(Coord(victim, 0) - q.x, Coord(victim, 1) - q.y) < q.radius + 80) Advance(q);
 }
-void QuestDungeon(const Place& p, int difficulty) {
-    for (auto& q : g_active) if (q.kind == kDungeon && difficulty >= q.difficulty && fabs(p.x - q.x) < 1 && fabs(p.y - q.y) < 1) Advance(q);
+void QuestDungeon(const Place& p) {
+    for (auto& q : g_active) if (q.kind == kDungeon && fabs(p.x - q.x) < 1 && fabs(p.y - q.y) < 1) Advance(q);
 }
 void QuestTick(void* player) {  // once per second, world locked
     if (g_seed != Seed() || strncmp(g_name, &Field<char>(player, 0x1168), 16) != 0) {
@@ -329,6 +333,22 @@ static void BoardDialog() {
         ImGui::EndDisabled();
         ImGui::PopID();
     }
+    ui::Heading("Contratos");
+    std::string offer;
+    int done, need, coins;
+    if (ContractActive(&offer, &done, &need, &coins)) ui::Text(ui::kGrey, "Em andamento: %s (%d/%d)", offer.c_str(), done, need);
+    else {
+        if (!ContractOffer(0, &offer, &coins)) ContractsRefresh();
+        for (int i = 0; i < 3; ++i) {
+            if (!ContractOffer(i, &offer, &coins)) continue;
+            ImGui::PushID(200 + i);
+            if (ui::Button("Aceitar")) ContractAccept(i);
+            ImGui::PopID();
+            ImGui::SameLine();
+            ui::Text(ui::kWhite, "%s (%d moedas e um item)", offer.c_str(), coins);
+        }
+        if (ui::Button("Outras ofertas")) ContractsRefresh();
+    }
     snprintf(text, sizeof(text), "Até %d missões ao mesmo tempo. Cada nível de reputação dá um item, aumenta os prêmios em 10%% e deixa a viagem para cá 25%% mais barata.", kActive);
     ui::Note(text);
     if (claim >= 0) Claim((size_t)claim);
@@ -342,11 +362,7 @@ static void BoardDialog() {
         Sound();
     }
 }
-bool QuestKey() {
-    if (!AtBoard()) return false;
-    OpenDialog(BoardDialog);
-    return true;
-}
+void OpenBoard() { if (AtBoard()) OpenDialog(BoardDialog); }
 
 // ---------------------------------------------------------------- shown elsewhere
 int QuestCount() { return (int)g_active.size(); }
@@ -368,9 +384,10 @@ bool QuestPlace(int i, double* x, double* y, bool cities) {
     *x = q.x; *y = q.y;
     return true;
 }
-bool QuestBoard(double* x, double* y) {
+bool QuestBoard(double* x, double* y, double* z) {
     if (!g_city.type || g_board.z == 0) return false;
     *x = g_board.x; *y = g_board.y;
+    if (z) *z = g_board.z > 0 ? g_board.z : Coord(Player(), 2);
     return true;
 }
 bool QuestAtBoard() { return AtBoard(); }
@@ -378,23 +395,37 @@ float QuestTravelDiscount(double x, double y) {  // reputation in the city at th
     for (auto& r : g_known) if ((int)(x / 2048) == r.cellX && (int)(y / 2048) == r.cellY) return 1.0f - 0.25f * Standing(r.points);
     return 1.0f;
 }
-void QuestList() {  // in the page Expansão
-    if (g_active.empty()) ui::Text(ui::kGrey, "Nenhuma missão ativa.");
-    int drop = -1;
+static void JournalDialog() {
+    if (!InWorld()) { CloseMenu(); return; }
+    int drop = -1, done, need, coins;
     char text[256];
     bool ready;
+    std::string contract;
+    ui::Text(ui::kCyan, "Missões");
+    ui::Heading("Das cidades");
+    if (g_active.empty()) ui::Text(ui::kGrey, "Nenhuma missão ativa. Toda cidade tem uma banca com letreiro amarelo.");
     for (int i = 0; QuestLine(i, text, sizeof(text), &ready); ++i) {
+        ui::Text(ready ? ui::kGreen : ui::kWhite, "%s", text);
+        ui::Text(ui::kGrey, "%s, %d moedas", g_active[(size_t)i].city.c_str(), g_active[(size_t)i].coins);
         ImGui::PushID(300 + i);
         if (ui::Button("Desistir")) drop = i;
         ImGui::PopID();
-        ImGui::SameLine();
-        ui::Text(ready ? ui::kGreen : ui::kWhite, "%s", text);
     }
-    if (drop >= 0) { g_active.erase(g_active.begin() + drop); Save(); }
+    ui::Heading("Contrato");
+    if (ContractActive(&contract, &done, &need, &coins)) {
+        ui::Text(ui::kWhite, "%s (%d/%d)", contract.c_str(), done, need);
+        ui::Text(ui::kGrey, "%d moedas e um item, pagos na hora", coins);
+        ImGui::PushID("contract");
+        if (ui::Button("Desistir")) ContractDrop();
+        ImGui::PopID();
+    } else ui::Text(ui::kGrey, "Nenhum. As ofertas ficam na banca das cidades.");
+    ui::Heading("Progresso");
+    ui::Text(ui::kWhite, "Masmorras vencidas: %d", DungeonRecord());
     for (auto& r : g_known) ui::Text(ui::kGrey, "%s: %s (%d)", r.city.c_str(), kTitles[Standing(r.points)], r.points);
-    snprintf(text, sizeof(text), "Toda cidade tem uma banca de missões perto do centro: chegue perto e aperte %s.", Cfg().missionKey.c_str());
-    ui::Note(text);
+    if (ui::Toggle("Mostrar na tela enquanto joga", &Cfg().missionTracker)) ConfigSave();
+    if (drop >= 0) { g_active.erase(g_active.begin() + drop); Save(); }
 }
+void OpenJournal() { OpenDialog(JournalDialog); }
 void QuestReset() { g_city = Place(); g_board = BoardSpot(); g_name[0] = 0; }
 
 } // namespace cwe

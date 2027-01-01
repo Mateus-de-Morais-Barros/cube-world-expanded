@@ -32,7 +32,10 @@ em outra pasta e a original fica intacta.
 | Tecla | O que faz |
 |---|---|
 | **F9** | Painel do mod |
-| **J** | Contratos, eventos, caminhos e contratados |
+| **R** | Usar: banca de missões, espelho, cama, conversar |
+| **K** | Missões ativas; prêmio do chefe quando houver um esperando |
+| **P** | Sua equipe: pets e contratados |
+| **J** | Ajustes da expansão e onde fica cada coisa |
 | **N** | Modo estratégia |
 | **C** | Criação de itens, com o painel de construções ao lado |
 | **H** | Poder do invocador ou do necromante |
@@ -42,7 +45,7 @@ em outra pasta e a original fica intacta.
 | **Botão direito no mapa** | Viajar, caminhar até o ponto ou marcar |
 | **F12** | Captura de tela |
 
-F9, F12, J, N, H e Z podem ser trocadas no `cwe.ini`.
+F9, F12, J, K, P, N, H e Z podem ser trocadas no `cwe.ini`.
 
 ## O que o mod traz
 
@@ -50,7 +53,9 @@ F9, F12, J, N, H e Z podem ser trocadas no `cwe.ini`.
 - **Mais pets:** espaços extras nos níveis 5, 10 e 20. Todos seguem e lutam.
 - **Pets no seu nível:** todo pet equipado fica com o nível do dono, então dá para trocar de pet à vontade. A habilidade Mestre dos mascotes melhora vida, dano e defesa.
 - **Pets que defendem:** eles atacam quem bate em você.
-- **Contratados:** até 4 aliados (guerreiro, arqueiro, mago, ladino) no seu nível.
+- **Contratados:** até 4 aliados (guerreiro, arqueiro, mago, ladino) no seu nível, encontrados pelo mundo. Eles se espalham em volta de você em vez de ficar grudados.
+- **Equipe:** a tecla **P** mostra todos os pets e contratados, com a vida de cada um. Dali dá para guardar um pet ou dispensar alguém.
+- **Caminhos:** os mestres de classe ensinam o do invocador e o do necromante.
 - **Invocador:** chama espíritos dos seus pets por 60 segundos.
 - **Necromante:** o que você derrota se ergue e luta do seu lado por 90 segundos.
 - **Modo estratégia:** câmera livre vista de cima. Selecione com o botão esquerdo, mande com o direito.
@@ -62,13 +67,18 @@ F9, F12, J, N, H e Z podem ser trocadas no `cwe.ini`.
 - **Mestres de classe:** converse com o mestre no centro da cidade para mudar de classe ou de especialização, de graça.
 
 ### Mundo
-- **Masmorras no seu nível:** em ruínas, catacumbas, palácios, árvores e rochas gigantes, aperte **K** para um desafio em 4 dificuldades. Vença o chefe e escolha 1 de 3 prêmios.
-- **Missões das cidades:** uma banca perto do centro tem quatro pedidos por dia. A reputação em cada cidade aumenta os prêmios e barateia a viagem até ela.
-- **Viajantes:** fale com quem você encontra sozinho pelo mundo (**R**) e contrate para o grupo, com a aparência e o equipamento que ele tem.
-- **Contratos:** derrote certos monstros por moedas e um item.
+- **Masmorras:** ruínas, catacumbas, palácios, árvores e rochas gigantes têm um chefe, no seu nível ou acima. Cada uma só pode ser vencida uma vez e dá 1 de 3 prêmios sorteados. Contratado que cai lá dentro só volta quando você morrer, vencer ou sair.
+- **Chefes com golpes avisados:** uma área marcada no chão mostra onde o golpe vai cair. Saia a tempo e o chefe fica tonto, sofrendo o dobro do dano. Com metade da vida, ele chama ajuda.
+- **Adaptar itens por um preço justo:** na torre da cidade, trazer um item antigo para o seu nível custa algo como 2 ou 3 chefes em platina, em vez de milhares de moedas, e pode ser repetido.
+- **Mochila organizada:** o botão **Organizar** arruma só a aba aberta.
+- **Dormir até a hora que quiser:** deite em qualquer cama e escolha manhã, tarde, noite ou outra hora.
+- **Restos para identificar:** todo chefe deixa um, e os monstros comuns, de vez em quando. O identificador da cidade revela o item.
+- **Missões das cidades:** uma banca perto do centro, com letreiro amarelo, tem quatro pedidos por dia. A reputação em cada cidade aumenta os prêmios e barateia a viagem até ela.
+- **Viajantes:** fale com quem você encontra pelo mundo (**R**) e contrate, com a aparência e o equipamento que ele tem. Tirar alguém de um grupo custa o triplo.
+- **Contratos:** na mesma banca (**R**). Derrote certos monstros por moedas e um item.
 - **Noite de caça:** em algumas noites os monstros ficam mais fortes e valem o dobro.
 - **Chefe errante:** aparece no mapa, até 10 níveis acima do seu.
-- **Construções:** fogueira, cama, bancada, fornalha, bigorna, serra, roca, tear e bancada de armas, onde você quiser. Escolha no menu de criação, posicione e clique.
+- **Construções:** fogueira, cama, espelho, bancada, fornalha, bigorna, serra, roca, tear e bancada de armas, onde você quiser. Escolha no menu de criação, posicione e clique.
 - **Dormir:** a cama recupera a vida e faz o tempo passar mais rápido.
 - **Recursos em grupo:** plantas e minérios nascem próximos uns dos outros.
 - **Dificuldade:** ajuste vida e dano dos monstros e a quantidade de itens.
@@ -88,11 +98,15 @@ F9, F12, J, N, H e Z podem ser trocadas no `cwe.ini`.
 - **Montaria:** a energia recarrega sozinha, e você não cai dela em quedas.
 - **Asa delta livre:** ela voa para onde a câmera aponta. Mergulhar ganha velocidade, subir gasta, e segurar ESPAÇO acelera (até para cima) usando estamina. Dá para decolar do chão.
 - **Fundo do menu:** uma ilustração na tela inicial. Troque pela sua em `cwe\background.jpg` ou `.png`.
+- **26 raças:** além das 8 do jogo, crie um personagem vampiro, zumbi, bruxa, esqueleto, gnobold, bobo da corte e outros.
+- **Mudar a aparência:** raça, gênero, rosto e cabelo num espelho. Há um em cada estalagem, e dá para construir o seu.
 - **Personagem aleatório:** um botão na tela de criação.
 
 ### Técnica
 - **Tela:** tela cheia sem borda, imagem nítida com escala do Windows, VSync, MSAA e filtro anisotrópico.
+- **Sombras e luz:** o sol projeta sombras do terreno, das árvores e das criaturas, que mudam com a hora do dia. Quatro níveis de qualidade ou desligadas (F9 > Vídeo).
 - **Desempenho:** mais de 111 FPS e DXVK opcional. O mundo é gerado mais rápido, com o mesmo resultado, e o jogo pode usar 4 GB de memória.
+- **Volumes separados:** geral, combate, gemidos de dor, magia, vozes, passos, ambiente e itens (F9 > Som).
 - **Medidor:** FPS, travadas, memória e o que ocupa cada quadro em F9 > Info. Cada travada fica no log com a causa.
 - **Visão e neblina:** distância de visão até 300% e neblina ajustável ou desligada, sem reiniciar (F9 > Vídeo).
 - **Português do Brasil** em menus, itens, criaturas e missões.

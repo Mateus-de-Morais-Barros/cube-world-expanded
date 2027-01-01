@@ -116,7 +116,7 @@ static void DrawPicture(IDirect3DDevice9* dev) {
 
 typedef void(__thiscall * DrawUi_t)(void* display);
 static void __fastcall Hook_DrawUi(void* display, void* /*edx*/) {
-    if (g_dev && Cfg().titleBackground && InMenu()) {
+    if (g_dev && Cfg().titleBackground && InMenu() && !CharacterCreationVisible()) {  // the character being created stands in the scene
         if (!g_tried) Load(g_dev);
         if (g_picture) DrawPicture(g_dev);
     }

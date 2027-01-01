@@ -108,6 +108,17 @@ void TrainerDraw() {
             }
             ImGui::PopID();
         }
+        // The path does not depend on the class: every master teaches it.
+        static const char* const paths[] = { "Nenhum", "Invocador", "Necromante" };
+        ui::Heading("Caminho");
+        for (int i = 0; i < 3; ++i) {
+            if (i) ImGui::SameLine();
+            if (ui::Button(paths[i], ImVec2(0, 0), Cfg().path == i) && Cfg().path != i) { Cfg().path = i; ConfigSave(); }
+        }
+        const char* key = Cfg().pathKey.c_str();
+        if (Cfg().path == 1) ImGui::TextWrapped("Pets e aliados causam 50%% mais dano e sofrem 35%% menos. A tecla %s chama até %d espíritos dos seus pets por 60 s.", key, MostSpirits());
+        else if (Cfg().path == 2) ImGui::TextWrapped("O que você ou a equipe derrota se ergue e luta por você por 90 s, até %d ao mesmo tempo. A tecla %s devolve todos e cura você.", MostRaised(), key);
+        else ImGui::TextWrapped("Invocador chama espíritos dos seus pets. Necromante ergue os monstros derrotados.");
         ui::Note("De graça. Nível, itens e pontos de habilidade continuam os mesmos.");
         ImGui::PopTextWrapPos();
     }

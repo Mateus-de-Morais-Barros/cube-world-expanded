@@ -189,9 +189,14 @@ bool CloseButton() {
 void Tabs(const char* const* names, int count, int* current) {
     ImVec2 at = ImGui::GetWindowPos();
     const float h = Px(38), gap = Px(3);
-    float widths[16], total = 0;
+    float widths[16], total = 0, text = 0;
     if (count > 16) count = 16;
-    for (int i = 0; i < count; ++i) total += (widths[i] = (float)(int)(ImGui::CalcTextSize(names[i]).x + Px(24))) + gap * 2;
+    // Less room around the names when they would go over the width of the panel.
+    for (int i = 0; i < count; ++i) text += ImGui::CalcTextSize(names[i]).x + gap * 2;
+    float room = (ImGui::GetWindowWidth() - Px(6) - text) / count;
+    if (room > Px(24)) room = Px(24);
+    if (room < Px(8)) room = Px(8);
+    for (int i = 0; i < count; ++i) total += (widths[i] = (float)(int)(ImGui::CalcTextSize(names[i]).x + room)) + gap * 2;
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
     ImGui::SetNextWindowPos(ImVec2(at.x + Px(4), at.y - h - gap));
     ImGui::SetNextWindowSize(ImVec2(total, h));
@@ -293,7 +298,7 @@ static void RowLabel(const char* label, float width) {
 static float ValueColumn(float width) { float c = Px(236); return c > width * 0.5f ? width * 0.5f : c; }
 
 // Draws the row; returns how many steps to go (negative = left arrow). Holding speeds up.
-static int Row(const char* label, const char* text) {
+static int Row(const char* label, const char* text, float* part = nullptr) {  // part: draws a bar and sets it where the mouse holds
     static ImGuiID held = 0;
     static double since = 0, next = 0;
     static float drag = 0;
@@ -319,12 +324,15 @@ static int Row(const char* label, const char* text) {
     }
     ImGui::SetCursorScreenPos(ImVec2(p.x + width - col + side, p.y));
     ImGui::InvisibleButton("value", ImVec2(col - side * 2, h));  // drag sideways
+    const float in = Px(4), x0 = p.x + width - col + side + in, x1 = p.x + width - side - in;
+    if (part && ImGui::IsItemActive()) *part = ImClamp((ImGui::GetIO().MousePos.x - x0 - 6) / (x1 - x0 - 12), 0.0f, 1.0f);
     if (ImGui::IsItemActivated()) drag = 0;
-    if (ImGui::IsItemActive()) {
+    if (!part && ImGui::IsItemActive()) {
         drag += ImGui::GetIO().MouseDelta.x;
         int n = (int)(drag / Px(6));
         if (n) { steps += n; drag -= n * Px(6); }
     }
+    if (part) Bar(dl, ImVec2(x0, p.y), ImVec2(x1, p.y + h), *part, kGreen, IM_COL32(20, 130, 40, 255), nullptr);
     Label(dl, ImVec2(p.x + width - col * 0.5f, p.y + h * 0.5f), kWhite, text);
     ImGui::PopID();
     ImGui::SetCursorScreenPos(p);
@@ -390,6 +398,18 @@ bool Choice(const char* label, int* value, const char* const* names, int count) 
 bool Toggle(const char* label, bool* value) {
     if (!Row(label, *value ? "Sim" : "Não")) return false;
     *value = !*value;
+    return true;
+}
+
+bool Percent(const char* label, int* value, int step) {
+    char text[16];
+    snprintf(text, sizeof(text), "%d%%", *value);
+    float part = *value / 100.0f, before = part;
+    int steps = Row(label, text, &part), v = *value + steps * step;
+    if (part != before) v = (int)(part * 100 / step + 0.5f) * step;
+    v = v < 0 ? 0 : v > 100 ? 100 : v;
+    if (v == *value) return false;
+    *value = v;
     return true;
 }
 

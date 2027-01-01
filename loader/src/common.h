@@ -16,7 +16,7 @@ struct ImDrawData;
 #include <string>
 #include <vector>
 
-#define CWE_VERSION "0.4.0"
+#define CWE_VERSION "0.9.0"
 
 
 namespace cwe {
@@ -43,6 +43,10 @@ struct Config {
     std::wstring windowTitle = L"Cube World Expanded";
     int  renderDistance = 0;     // 0 = game's option, else % (10..300), applied while playing
     bool fog = true;
+    int  shadows = 1;             // 0 = off, 1 low, 2 medium, 3 high, 4 ultra
+    int  soundMaster = 100;       // %, multiplies the ones below
+    int  soundKinds[7] = { 100, 100, 100, 100, 100, 100, 100 };  // by SoundKind
+    bool softLight = true;        // blue light from the sky, warm sun
     int  fogDistance = 100;      // % of the distance the game uses (25..300)
     bool fastWorld = true;       // faster world generation, same worlds
     int  gameMaxFps = 0;         // 0 = game's option, else options.cfg minTimeStep = 1000/fps
@@ -73,9 +77,12 @@ struct Config {
     float lootAmount = 1.0f;     // x the items dropped by monsters (0..10)
     bool campfires = true;       // things built by the player
     std::string contractsKey = "J";
-    std::string missionKey = "K"; // dungeon challenge, board of the cities
+    std::string missionKey = "K"; // journal of missions, prize of a boss
+    std::string teamKey = "P";
+    bool missionTracker = false; // missions always listed on the screen
     bool huntNight = true;
     int huntNightChance = 30;    // % of the nights
+    bool bossAttacks = true;    // announced on the ground
     int bossMinutes = 30;        // between wandering bosses, 0 = none
     int path = 0;                // 0 none, 1 summoner, 2 necromancer
     std::string pathKey = "H";
@@ -143,6 +150,8 @@ std::wstring IniPath();
 // ---------------------------------------------------------------- hooks
 // Replace an entry of a module's import table. Returns the old pointer or nullptr.
 void* HookIAT(HMODULE module, const char* dll, const char* func, void* replacement);
+// Replaces the start of a function (whole instructions). Returns a way to call the original one.
+void* DetourCode(ULONG_PTR address, const unsigned char* expected, int size, void* hook);
 // Replace slot `index` of a COM vtable. Returns the old pointer.
 void* HookVTable(void* comObject, int index, void* replacement);
 
@@ -161,6 +170,7 @@ void InstallUiHooks();
 void UiNewFrame();
 bool GameOptionsVisible();
 bool CharacterCreationVisible();
+void* CreationWidget();             // nullptr until that screen is drawn
 void RandomizeCharacter();
 
 // gameplay.cpp
@@ -182,6 +192,7 @@ bool PatchCallSite(ULONG_PTR site, ULONG_PTR expectedTarget, void* hook, unsigne
 bool PlayerDrinking(float* progress);  // eating/drinking an item, 0..1
 bool TypingInGame();                // chat or a text field has the keyboard
 bool GameTime(int* hour, int* minute);  // false when not in a world of our own
+void BedUpdate();                   // lying down opens the window to wait
 void WaitUntilHour(float hour);     // fast-forwards the clock; negative cancels
 bool Waiting();
 
@@ -269,6 +280,44 @@ void InstallGlider();
 void ViewUpdate();                 // view.cpp
 int ViewBlocks();                  // terrain in sight, in blocks; 0 outside a world
 void InstallView();
+
+// bossfight.cpp
+void InstallBossFight();
+void BossFightDraw();
+bool BossDizzy(int64_t id);
+void* BossTickEvents();             // movement.cpp: only during the world update
+bool ScreenPoint(double x, double y, double z, float* sx, float* sy);  // strategy.cpp
+int64_t DungeonBossId();
+int64_t WanderingBossId();
+void FitBossLife(void* creature);
+void BossKilled(int64_t id);
+bool BossCreature(int64_t id);      // events.cpp: one of them, also if it has just been killed
+int BossExperience(int level, int percent);
+
+// mirror.cpp
+const int kMirrorObject = 0x50;     // an object type of our own
+bool MirrorReady();
+void MirrorUpdate();
+bool MirrorNear();
+
+// team.cpp
+void OpenTeam();
+
+// bag.cpp
+void InstallBag();
+void BagDraw();                      // the button that sorts the open tab of the bag
+void RefreshInventory();             // pets.cpp
+
+// sound.cpp
+enum SoundKind { kSoundCombat, kSoundGroans, kSoundMagic, kSoundVoices, kSoundSteps, kSoundWorld, kSoundItems, kSoundKinds };
+void InstallSound();
+void SoundSample(int kind);         // -1 = master
+int GameSoundVolume();              // the one in the game's own options
+
+// shadows.cpp
+void InstallShadows();
+void ShadowsNewFrame();
+void ShadowsOnReset();
 void InstallFastGen();             // fastgen.cpp
 
 // perf.cpp
@@ -299,7 +348,17 @@ int EventsRandom(int n);
 void EventsReward(int level, int rarity);          // an item to the bag, world locked
 
 // overlay.cpp: a window of ours in the middle of the screen, with the mouse, until CloseMenu()
-void OpenDialog(void (*draw)());
+void OpenDialog(void (*draw)(), bool aside = false);  // aside: leaves the middle of the screen free
+
+// races.cpp
+void InstallRaces();
+void GameSeed(unsigned seed);                      // srand of the game's own C runtime
+int RaceCount();                                   // 8 when the creation screen could not be changed
+bool RacesInCreation();
+void SetCreationRace(void* widget, int index, bool sound);
+const char* RaceName(int id);
+void OpenLook();
+void CreationFrame();                              // once per frame
 
 // dungeon.cpp
 void DungeonTick(void* player);
@@ -309,23 +368,25 @@ bool DungeonKey();
 bool DungeonVisible();
 bool DungeonLine(char* text, size_t size, bool* urgent);
 bool DungeonBoss(double* x, double* y);
-int DungeonRecord(int* wins);
-const char* DungeonDifficulty(int i);
+int DungeonRecord();                // how many were beaten
+bool DungeonBeaten(double x, double y);
+bool DungeonFighting();             // inside one that is not over
+void DungeonFrame();
 
 // quests.cpp
 const int kBoardObject = 0x15;                     // a market stand
 void QuestTick(void* player);
 void QuestKill(void* victim);
-void QuestDungeon(const Place& p, int difficulty);
+void QuestDungeon(const Place& p);
 void QuestReset();
-bool QuestKey();
+void OpenBoard();
+void OpenJournal();
 int QuestCount();
 bool QuestLine(int i, char* text, size_t size, bool* ready);
 bool QuestPlace(int i, double* x, double* y, bool cities);  // cities: also where to go back to
-bool QuestBoard(double* x, double* y);
+bool QuestBoard(double* x, double* y, double* z = nullptr);
 bool QuestAtBoard();
 float QuestTravelDiscount(double x, double y);
-void QuestList();
 bool WorldObject(int type, const float* size, const int64_t* pos, int turn);  // campfire.cpp: puts it there if it is missing
 
 // allies.cpp: travellers met in the world
@@ -358,11 +419,10 @@ void PathPower();
 bool PathStatus(int* count, int* most, int* cooldown);
 int MostSpirits();
 int MostRaised();
-int MercenaryPrice();
+int MercenaryPrice(bool company);   // company: takes the traveller away from a group
 const char* MercenaryJob(int job);
 const char* MercenaryName(int i);    // "" = hired from the menu
 bool MercenaryAt(int i, int* job, float* life, float* maxLife, int* seconds);
-void HireMercenary(int job);
 void DismissMercenary(int i);
 
 // abilities.cpp
@@ -402,6 +462,8 @@ bool CameraFocal(float* xy);  // cutaway.cpp: scale of the projection of the las
 
 // modsui.cpp
 void ModsUpdate(bool focused);
+void InstallPrompts();
+void InteractKey(unsigned char* keys);  // R on something of ours; from the keyboard of the game
 bool ModsVisible();
 void ModsDraw();
 bool ModsTab();  // page "Expansão" of the F9 panel; true when a setting changed
@@ -412,6 +474,7 @@ bool MainPetPresent();
 bool HoldingPet();                  // the mouse carries a pet item
 void PetSlotClick(int slot);        // put / take / exchange with the held item
 void PetSlotReturn(int slot);       // back to the inventory
+void PetMainReturn();               // the main pet too
 bool HoveringPet();                 // mouse on a pet of the inventory
 bool EquipHoveredPet();             // to the first free slot; false if the mouse is not on a pet
 bool PetSlotCentre(int slot, float* x, float* y);  // overlay.cpp; false with the inventory closed
